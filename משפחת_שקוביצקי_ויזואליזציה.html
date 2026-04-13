@@ -1,0 +1,2607 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="he">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>משפחת שקוביצקי — מחקר קשרים</title>
+<link href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    /* ── Palette: Warm Archive ── */
+    --bg:          #f7f3ed;
+    --surface:     #ffffff;
+    --surface2:    #f0ebe2;
+    --surface3:    #e6ddd0;
+    --header-bg:   #0f172a;
+
+    --accent:      #b45309;
+    --accent2:     #d97706;
+    --accent3:     #f59e0b;
+    --accent-light:#fef3c7;
+
+    --teal:        #0d9488;
+    --teal-light:  #ccfbf1;
+    --sky:         #0284c7;
+    --sky-light:   #e0f2fe;
+    --turquoise:   #0891b2;
+
+    --text:        #1c1917;
+    --text-soft:   #57534e;
+    --text-muted:  #a8a29e;
+
+    --border:      rgba(180,83,9,0.18);
+    --border2:     rgba(180,83,9,0.09);
+    --connector:   rgba(180,83,9,0.4);
+    --radius:      10px;
+    --shadow:      0 2px 12px rgba(15,23,42,0.10);
+    --shadow-lg:   0 6px 28px rgba(15,23,42,0.16);
+
+    --lt: #0891b2;
+    --lv: #6366f1;
+    --pl: #f59e0b;
+    --by: #3b82f6;
+    --gr: #b45309;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Heebo', 'Arial Hebrew', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    direction: rtl;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3,
+  .site-header h1,
+  .tree-head h2,
+  .card-title {
+    font-family: 'Frank Ruhl Libre', 'Arial Hebrew', serif;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface2); }
+  ::-webkit-scrollbar-thumb { background: rgba(180,83,9,0.32); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  /* ─────────── HEADER ─────────── */
+  .site-header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    border-top: 3px solid var(--accent2);
+    padding: 1.1rem 1.75rem;
+    display: flex; flex-wrap: wrap;
+    align-items: center; justify-content: space-between; gap: 0.75rem;
+  }
+  .site-header h1 {
+    font-size: 1.5rem; font-weight: 700;
+    color: #ffffff; letter-spacing: 0.015em;
+    font-family: 'Frank Ruhl Libre', serif;
+  }
+  .site-header p { font-size: 0.82rem; color: rgba(255,255,255,0.75); margin-top: 0.2rem; }
+  .stat-row { display: flex; flex-wrap: wrap; gap: 0.65rem; }
+  .stat-chip {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.24);
+    border-radius: 24px; padding: 0.3rem 0.9rem;
+    font-size: 0.82rem; color: #fff;
+    display: flex; align-items: center; gap: 0.45rem;
+    backdrop-filter: blur(6px);
+    transition: background 0.2s;
+  }
+  .stat-chip:hover { background: rgba(255,255,255,0.22); }
+  .stat-chip strong { color: var(--accent3); font-size: 1rem; font-weight: 700; }
+
+  /* ─────────── TABS ─────────── */
+  .tab-bar {
+    background: var(--surface);
+    border-bottom: 2px solid var(--border);
+    display: flex; padding: 0 1.75rem; gap: 0;
+    box-shadow: 0 2px 8px rgba(8,145,178,0.06);
+  }
+  .tab-btn {
+    background: none; border: none; border-bottom: 3px solid transparent;
+    color: var(--text-muted); font-family: inherit; font-size: 0.95rem;
+    font-weight: 600; padding: 0.85rem 1.5rem; cursor: pointer;
+    transition: all 0.18s; margin-bottom: -2px;
+  }
+  .tab-btn:hover { color: var(--accent); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+
+  /* ─────────── PANELS ─────────── */
+  .panel { display: none; padding: 1.5rem 1.75rem; }
+  .panel.active { display: block; }
+
+  /* ─────────── CARDS ─────────── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
+    gap: 1.1rem; margin-bottom: 1.5rem;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.2rem;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+  .card-title {
+    font-size: 0.74rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--accent); margin-bottom: 0.8rem;
+    display: flex; align-items: center; gap: 0.4rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid var(--border2);
+  }
+  .card p { font-size: 0.88rem; line-height: 1.78; color: var(--text-soft); }
+  .hi { color: var(--teal); font-weight: 700; }
+  .hi2 { color: var(--accent); font-weight: 600; }
+
+  /* region bars */
+  .rbar-wrap { margin-top: 0.65rem; }
+  .rbar-row {
+    display: flex; align-items: center; gap: 0.6rem;
+    margin-bottom: 0.6rem; font-size: 0.83rem; color: var(--text-soft);
+  }
+  .rbar-label { width: 150px; flex-shrink: 0; }
+  .rbar-track { flex: 1; height: 9px; background: var(--surface3); border-radius: 5px; overflow: hidden; }
+  .rbar-fill { height: 100%; border-radius: 5px; transition: width 0.6s ease; }
+  .rbar-n { width: 28px; text-align: left; color: var(--text-muted); font-size: 0.78rem; font-weight: 600; }
+
+  /* ─────────── BIRTH CHART ─────────── */
+  .birth-card-full {
+    grid-column: 1 / -1;
+  }
+  .birth-chart {
+    display: flex; align-items: flex-end; gap: 3px;
+    height: 130px; width: 100%; overflow: visible;
+    padding-bottom: 0;
+  }
+  .bcol-wrap {
+    display: flex; flex-direction: column; align-items: center;
+    flex: 1; min-width: 0;
+  }
+  .bcol {
+    background: linear-gradient(180deg, var(--accent3), var(--accent));
+    width: 100%; border-radius: 3px 3px 0 0;
+    min-height: 3px;
+    transition: opacity 0.2s;
+    cursor: default;
+  }
+  .bcol:hover { opacity: 0.75; }
+  .bcol-lbl {
+    font-size: 0.6rem; color: var(--text-muted);
+    writing-mode: vertical-lr; transform: rotate(180deg);
+    margin-top: 4px; white-space: nowrap; line-height: 1;
+  }
+  .birth-chart-count {
+    font-size: 0.65rem; color: var(--accent);
+    font-weight: 700; margin-bottom: 2px; line-height: 1;
+  }
+
+  /* ─────────── CONNECTIONS TABLE ─────────── */
+  .conn-table-wrap { overflow-x: auto; }
+  .conn-table {
+    width: 100%; border-collapse: collapse;
+    font-size: 0.84rem; min-width: 550px;
+  }
+  .conn-table th {
+    background: var(--surface2); color: var(--accent);
+    padding: 0.6rem 0.8rem; text-align: right;
+    font-size: 0.74rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    border-bottom: 2px solid var(--border);
+  }
+  .conn-table td {
+    padding: 0.5rem 0.8rem; color: var(--text-soft);
+    border-bottom: 1px solid var(--border2);
+  }
+  .conn-table tbody tr:hover td { background: var(--surface2); }
+  .rel-cell { color: var(--teal); font-weight: 600; }
+  .src-cell { color: var(--text-muted); font-size: 0.78rem; }
+
+  /* ─────────── FAMILY TREE ─────────── */
+  .tree-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 1.4rem;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .tree-head {
+    background: linear-gradient(135deg, var(--accent), var(--teal));
+    padding: 0.85rem 1.3rem;
+    display: flex; align-items: center; gap: 0.75rem;
+  }
+  .tree-head h2 { font-size: 1rem; font-weight: 700; color: #fff; }
+  .loc-tag {
+    font-size: 0.78rem; color: rgba(255,255,255,0.85);
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 12px; padding: 0.15rem 0.65rem;
+  }
+  .tree-body { padding: 1.4rem 1.1rem; overflow-x: auto; }
+  .tree-note {
+    margin-top: 0.9rem; padding: 0.7rem 0.9rem;
+    background: var(--sky-light);
+    border-right: 4px solid var(--accent2);
+    border-radius: 0 8px 8px 0;
+    font-size: 0.8rem; color: var(--text-soft); line-height: 1.65;
+  }
+
+  /* gen layout */
+  .gen {
+    display: flex; flex-wrap: nowrap;
+    justify-content: center; align-items: flex-start;
+    gap: 1rem;
+  }
+  .couple { display: flex; align-items: center; gap: 0; }
+  .marry-sym {
+    font-size: 1rem; color: var(--accent);
+    padding: 0 0.35rem; flex-shrink: 0; align-self: center;
+    font-weight: 700;
+  }
+
+  .p-node {
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.55rem 0.8rem;
+    text-align: center; min-width: 160px; max-width: 160px; width: 160px;
+    flex-shrink: 0;
+    transition: box-shadow 0.15s;
+    overflow-wrap: break-word; word-break: break-word;
+  }
+  .p-node:hover { box-shadow: 0 3px 14px rgba(180,83,9,0.18); border-color: var(--accent3); }
+  .p-node.murdered { border-color: #fca5a5; background: #fff5f5; }
+  .p-node.unknown  { border-color: #d1d5db; background: #f9fafb; }
+  .p-node.key      { border-color: var(--teal); background: var(--teal-light); }
+  .p-name { font-size: 0.84rem; font-weight: 700; color: var(--text); line-height: 1.3; }
+  .p-id   { font-size: 0.7rem; color: var(--accent); margin-top: 0.1rem; font-weight: 600; }
+  .p-detail { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.15rem; line-height: 1.3; }
+
+  /* murdered name style */
+  .p-node.murdered .p-name { color: #b91c1c; }
+  .p-node.murdered .p-id   { color: #e57373; }
+  .p-node.key .p-name { color: var(--teal); }
+
+  .vcon { width: 2px; background: var(--connector); margin: 0 auto; flex-shrink: 0; }
+  .spacer { height: 14px; }
+  .dashed-line { border-top: 2px dashed rgba(8,145,178,0.3); width: 50px; align-self: center; margin: 0 0.3rem; flex-shrink: 0; }
+
+  /* ─────────── MAP ─────────── */
+  .map-legend {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem 1.2rem;
+    display: flex; flex-wrap: wrap; gap: 1.1rem; align-items: center;
+    margin-bottom: 0.9rem;
+    box-shadow: var(--shadow);
+  }
+  .map-legend strong { color: var(--accent); font-size: 0.85rem; }
+  .legend-row { display: flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; color: var(--text-soft); }
+  .leg-dot { width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0; border: 2px solid rgba(0,0,0,0.08); }
+
+  #map {
+    height: calc(100vh - 220px); min-height: 480px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* Popup */
+  .leaflet-popup-content-wrapper {
+    background: #fff !important;
+    color: var(--text) !important;
+    border: 1.5px solid rgba(8,145,178,0.3) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 20px rgba(8,145,178,0.18) !important;
+  }
+  .leaflet-popup-tip { background: #fff !important; }
+  .leaflet-popup-close-button { color: var(--accent) !important; font-size: 1.1rem !important; }
+  .popup-place { color: var(--accent); font-weight: 800; font-size: 0.95rem; margin-bottom: 0.4rem; }
+  .popup-cnt { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.45rem; }
+  .popup-list { font-size: 0.8rem; line-height: 1.75; padding: 0; }
+  .popup-list li { list-style: none; border-bottom: 1px solid var(--border2); padding: 0.06rem 0; }
+  .popup-list li:last-child { border: none; }
+  .pname-murdered { color: #dc2626; }
+  .pname-unknown  { color: var(--text-muted); }
+
+  /* ─────────── KOHEN BRANCH — TOGGLE & TREE ─────────── */
+  .toggle-bar {
+    display: flex; align-items: center; gap: 1rem;
+    background: linear-gradient(135deg, #7c3aed22, #0891b222);
+    border: 1px solid #7c3aed44;
+    border-radius: var(--radius); padding: 0.8rem 1.1rem;
+    margin-bottom: 1.5rem; flex-wrap: wrap;
+  }
+  .toggle-bar-title {
+    font-size: 0.88rem; font-weight: 700; color: #5b21b6;
+    flex: 1;
+  }
+  .toggle-btn {
+    display: flex; align-items: center; gap: 0.55rem;
+    background: none; border: 2px solid #7c3aed;
+    border-radius: 20px; padding: 0.35rem 1rem;
+    cursor: pointer; font-family: inherit;
+    font-size: 0.83rem; font-weight: 700; color: #5b21b6;
+    transition: all 0.2s;
+  }
+  .toggle-btn:hover { background: #7c3aed18; }
+  .toggle-btn.on {
+    background: #7c3aed; color: #fff;
+    border-color: #7c3aed;
+  }
+  .toggle-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: currentColor; transition: background 0.2s;
+  }
+
+  /* Kohen tree */
+  .kohen-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.4rem;
+    margin-bottom: 1.5rem;
+  }
+  @media (max-width: 820px) { .kohen-layout { grid-template-columns: 1fr; } }
+
+  .kohen-tree {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0;
+  }
+  .kohen-gen-label {
+    font-size: 0.67rem; font-weight: 700; letter-spacing: 0.09em;
+    text-transform: uppercase; color: #7c3aed99;
+    margin-bottom: 0.3rem;
+  }
+  .kohen-node {
+    background: #f5f3ff;
+    border: 2px solid #7c3aed55;
+    border-radius: 10px;
+    padding: 0.55rem 1rem;
+    text-align: center; width: 160px; min-width: 160px; max-width: 160px; overflow-wrap:break-word;
+    transition: box-shadow 0.15s;
+  }
+  .kohen-node:hover { box-shadow: 0 2px 14px #7c3aed33; }
+  .kohen-node.anchor { border-color: #7c3aed; background: #ede9fe; }
+  .kohen-node.uncertain { border-style: dashed; border-color: #a78bfa; background: #faf8ff; }
+  .kohen-node.kohen-key {
+    border-color: #7c3aed; background: linear-gradient(135deg,#ede9fe,#ddd6fe);
+    box-shadow: 0 2px 14px #7c3aed33;
+  }
+  .kohen-name { font-size: 0.88rem; font-weight: 700; color: #3b0764; line-height: 1.35; }
+  .kohen-sub  { font-size: 0.72rem; color: #6d28d9; margin-top: 0.18rem; line-height: 1.4; }
+  .kohen-note-sm { font-size: 0.68rem; color: #7c3aed88; margin-top: 0.25rem; font-style: italic; }
+
+  .kohen-spouse {
+    display: flex; align-items: center; gap: 0; flex-wrap: nowrap;
+  }
+  .kohen-x { font-size: 0.9rem; color: #7c3aed; padding: 0 0.4rem; font-weight: 700; }
+
+  .kohen-arrow {
+    width: 2px; height: 22px;
+    background: linear-gradient(180deg, #7c3aed66, #7c3aed99);
+    align-self: center; flex-shrink: 0;
+    margin: 0 auto;
+  }
+
+  /* Cross-reference section (shown when toggle ON) */
+  .xref-section { display: none; }
+  .xref-section.visible { display: block; }
+
+  .xref-table-wrap { overflow-x: auto; margin-top: 0.8rem; }
+  .xref-table {
+    width: 100%; border-collapse: collapse;
+    font-size: 0.83rem;
+  }
+  .xref-table th {
+    background: #ede9fe; color: #5b21b6;
+    padding: 0.55rem 0.8rem; text-align: right;
+    font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    border-bottom: 2px solid #7c3aed44;
+  }
+  .xref-table td {
+    padding: 0.55rem 0.8rem; border-bottom: 1px solid #ede9fe;
+
+  /* ── ZIV FAMILY BRANCH ── */
+  .ziv-family-tree {
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+  }
+  .ziv-node {
+    background: #f0fdf4;
+    border: 2px solid #16a34a55;
+    border-radius: 10px;
+    padding: 0.55rem 1rem;
+    text-align: center; width: 160px; min-width: 160px; max-width: 160px; overflow-wrap:break-word;
+    transition: box-shadow 0.15s;
+  }
+  .ziv-node:hover { box-shadow: 0 2px 14px #16a34a33; }
+  .ziv-node.root  { border-color: #15803d; background: #dcfce7; }
+  .ziv-node.me    { border-color: #15803d; background: linear-gradient(135deg,#bbf7d0,#86efac); box-shadow: 0 2px 14px #16a34a44; }
+  .ziv-node.spouse { background: #fefce8; border-color: #ca8a0444; }
+  .ziv-node.unknown { border-style: dashed; border-color: #86efac; background: #f7fef9; }
+  .ziv-name { font-size: 0.88rem; font-weight: 700; color: #14532d; line-height: 1.35; }
+  .ziv-sub  { font-size: 0.72rem; color: #16a34a; margin-top: 0.18rem; line-height: 1.4; }
+  .ziv-note-sm { font-size: 0.68rem; color: #16a34a88; margin-top: 0.25rem; font-style: italic; }
+  .ziv-arrow {
+    width: 2px; height: 22px;
+    background: linear-gradient(180deg,#16a34a66,#16a34a99);
+    align-self: center; flex-shrink: 0; margin: 0 auto;
+  }
+  .ziv-spouse-row { display: flex; align-items: center; gap: 0; flex-wrap: nowrap; justify-content: center; }
+  .ziv-x { font-size: 0.9rem; color: #16a34a; padding: 0 0.4rem; font-weight: 700; }
+  .ziv-sib-row { display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap; margin-bottom: 0.3rem; }
+  .ziv-sib-node {
+    background: #f0fdf4; border: 2px solid #16a34a55;
+    border-radius: 10px; padding: 0.55rem 1rem;
+    text-align: center;
+    width: 160px; min-width: 160px; max-width: 160px; overflow-wrap:break-word;
+    transition: box-shadow 0.15s;
+  }
+  .ziv-sib-node:hover { box-shadow: 0 2px 14px #16a34a33; }
+  .ziv-sib-node .ziv-name { font-size: 0.88rem; font-weight: 700; color: #14532d; line-height: 1.35; }
+  .ziv-sib-node .ziv-sub  { font-size: 0.72rem; color: #16a34a; margin-top: 0.18rem; line-height: 1.4; }
+  .ziv-gen-label {
+    font-size: 0.67rem; font-weight: 700; letter-spacing: 0.09em;
+    text-transform: uppercase; color: #16a34a99; margin-bottom: 0.3rem;
+  }
+  .ziv-toggle-bar {
+    display: flex; align-items: center; gap: 1rem;
+    background: linear-gradient(135deg, #16a34a22, #0891b222);
+    border: 1px solid #16a34a44;
+    border-radius: var(--radius); padding: 0.8rem 1.1rem;
+    margin-bottom: 1.5rem; flex-wrap: wrap;
+  }
+  .ziv-toggle-btn {
+    display: flex; align-items: center; gap: 0.55rem;
+    background: none; border: 2px solid #16a34a;
+    border-radius: 20px; padding: 0.35rem 1rem;
+    cursor: pointer; font-family: inherit;
+    font-size: 0.83rem; font-weight: 700; color: #15803d;
+    transition: all 0.2s;
+  }
+  .ziv-toggle-btn:hover { background: #16a34a18; }
+  .ziv-toggle-btn.on { background: #16a34a; color: #fff; border-color: #16a34a; }
+  .ziv-xref-section { display: none; }
+  .ziv-xref-section.visible { display: block; }
+  .ziv-xref-table th { background: #dcfce7; color: #14532d; border-bottom: 2px solid #16a34a44; }
+  .ziv-xref-table td { border-bottom: 1px solid #dcfce7; }
+  .ziv-xref-table tr:hover td { background: #f0fdf4; }
+  .ziv-alert-box {
+    background: #fefce8; border: 2px solid #f59e0b;
+    border-radius: var(--radius); padding: 0.9rem 1.1rem;
+    margin-bottom: 1rem; font-size: 0.85rem;
+  }
+  .ziv-alert-title { font-weight: 800; color: #92400e; font-size: 0.9rem; margin-bottom: 0.4rem; }
+  .ziv-hist-box {
+    background: var(--sky-light); border-right: 4px solid #0891b2;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 0.9rem 1.1rem; font-size: 0.85rem; line-height: 1.75;
+  }
+    vertical-align: top; line-height: 1.5;
+  }
+  .xref-table tr:hover td { background: #faf8ff; }
+  .cert-high   { color: #059669; font-weight: 700; font-size: 0.75rem; }
+  .cert-med    { color: #d97706; font-weight: 700; font-size: 0.75rem; }
+  .cert-low    { color: #6b7280; font-weight: 700; font-size: 0.75rem; }
+  .cert-check  { color: #7c3aed; font-weight: 700; font-size: 0.75rem; }
+
+  /* Cross-ref highlight overlay on records */
+  body.xref-active .kohen-xref-highlight {
+    outline: 3px solid #7c3aed !important;
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 820px) {
+    /* Tabs: scrollable horizontal strip */
+    .tab-bar { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; scrollbar-width: none; padding: 0 0.25rem; }
+    .tab-bar::-webkit-scrollbar { display: none; }
+    .tab-btn { white-space: nowrap; flex-shrink: 0; }
+    /* Grids: 2 columns */
+    [style*="grid-template-columns:1fr 1fr 1fr"] { grid-template-columns: 1fr 1fr !important; }
+  }
+  @media (max-width: 640px) {
+    .site-header { padding: 0.9rem 1rem; }
+    .site-header h1 { font-size: 1.35rem; }
+    .panel { padding: 0.85rem; }
+    /* Tabs */
+    .tab-bar { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; scrollbar-width: none; padding: 0 0.15rem; }
+    .tab-bar::-webkit-scrollbar { display: none; }
+    .tab-btn { padding: 0.65rem 0.7rem; font-size: 0.78rem; white-space: nowrap; flex-shrink: 0; }
+    /* All multi-column grids → single column */
+    [style*="grid-template-columns:1fr 1fr 1fr"],
+    [style*="grid-template-columns: 1fr 1fr 1fr"],
+    [style*="grid-template-columns:1fr 1fr"],
+    [style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr !important; }
+    /* Family tree nodes */
+    .gen { flex-wrap: wrap; justify-content: center !important; }
+    .p-node { min-width: 130px; width: 140px; }
+    .ziv-node { min-width: 130px; width: 140px; }
+    .kohen-node { min-width: 130px; width: 140px; }
+    /* Tree sections horizontal scroll */
+    .tree-body { overflow-x: auto; }
+    /* Cards */
+    .card { padding: 1rem; }
+    /* Insights map */
+    #map { height: 280px !important; }
+    /* Header buttons row */
+    .site-header > div { flex-wrap: wrap; gap: 0.5rem; }
+  }
+
+
+
+  /* Lang button pulse animation when loading */
+  @keyframes pulse-load {
+    0%,100% { opacity:1; } 50% { opacity:0.4; }
+  }
+  #lang-btn.loading { animation: pulse-load 0.9s infinite; }
+  
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .panel.active .card { animation: fadeSlideIn 0.3s ease both; }
+  .panel.active .card:nth-child(2) { animation-delay: 0.06s; }
+  .panel.active .card:nth-child(3) { animation-delay: 0.12s; }
+  .panel.active .card:nth-child(4) { animation-delay: 0.18s; }
+  .panel.active .tree-block { animation: fadeSlideIn 0.35s ease both; }
+</style>
+</head>
+<body>
+<!-- Google Translate hidden widget container -->
+<!-- ═══ HEADER ═══ -->
+<header class="site-header">
+<div>
+<h1 data-i18n="t252">✡ משפחת שקוביצקי — מחקר קשרים</h1>
+<p data-i18n="t253">ניתוח 79 רשומות (76 יד ושם + 3 שנוספו) · קשרים משפחתיים, גאוגרפיים ותרבותיים</p>
+</div>
+<div class="stat-row">
+<div class="stat-chip"><strong>70</strong> רשומות ייחודיות</div>
+<div class="stat-chip"><strong>0</strong> ✅ כפילויות פתוחות</div>
+<div class="stat-chip"><strong>4</strong> משפחות מתועדות</div>
+<div class="stat-chip"><strong>16</strong> ערים</div>
+<div class="stat-chip" id="lang-btn" onclick="toggleLanguage()" style="cursor:pointer;background:rgba(255,255,255,0.28);border-color:rgba(255,255,255,0.5)">🇷🇺 <strong>Рус / עב</strong></div>
+</div>
+</header>
+<!-- ═══ TABS ═══ -->
+<nav class="tab-bar">
+<button class="tab-btn active" data-i18n="t245" onclick="showTab('insights')">💡 תובנות מרכזיות</button>
+<button class="tab-btn" data-i18n="t246" onclick="showTab('families')">🌳 עצי משפחה</button>
+<button class="tab-btn" data-i18n="t247" onclick="showTab('map')">🗺 מפה גאוגרפית</button>
+<button class="tab-btn" data-i18n="t248" id="tab-kohen" onclick="showTab('kohen')" style="color:#7c3aed; border-bottom-color:transparent">🕍 הענף של המגיד ממינסק</button>
+<button class="tab-btn" data-i18n="t249" id="tab-ziv" onclick="showTab('ziv')" style="color:#15803d; border-bottom-color:transparent">🏠 ענף זיו — שכוביצקי</button>
+<button class="tab-btn" data-i18n="t250" id="tab-grodnyi" onclick="showTab('grodnyi')" style="color:#b45309; border-bottom-color:transparent">🏛 ממצאי גרודנה</button>
+<button class="tab-btn" data-i18n="t251" id="tab-extra" onclick="showTab('extra')" style="color:#6b7280; border-bottom-color:transparent">📎 תובנות נוספות</button>
+</nav>
+<!-- ══════════════ PANEL: INSIGHTS ══════════════ -->
+<div class="panel active" id="panel-insights">
+<div class="cards-grid">
+<div class="card">
+<div class="card-title" data-i18n="t000">📍 פיזור גאוגרפי לפי מדינה</div>
+<div class="rbar-wrap">
+<div class="rbar-row"><div class="rbar-label" data-i18n="t240">ליטא (נייסטאט, קובנה…)</div><div class="rbar-track"><div class="rbar-fill" style="width:14%;background:var(--lt)"></div></div><div class="rbar-n">~9</div></div>
+<div class="rbar-row"><div class="rbar-label" data-i18n="t241">לטביה (ריגה, דאוגבפילס)</div><div class="rbar-track"><div class="rbar-fill" style="width:20%;background:var(--lv)"></div></div><div class="rbar-n">~15</div></div>
+<div class="rbar-row"><div class="rbar-label" data-i18n="t242">פולין (וילנה, ביאליסטוק)</div><div class="rbar-track"><div class="rbar-fill" style="width:10%;background:var(--pl)"></div></div><div class="rbar-n">~7</div></div>
+<div class="rbar-row"><div class="rbar-label" data-i18n="t243">בלורוסיה (ראדון, מינסק)</div><div class="rbar-track"><div class="rbar-fill" style="width:50%;background:var(--by)"></div></div><div class="rbar-n">~38</div></div>
+<div class="rbar-row"><div class="rbar-label" data-i18n="t244">גרודנה (קוזלובסקי, ציר)</div><div class="rbar-track"><div class="rbar-fill" style="width:5%;background:var(--gr)"></div></div><div class="rbar-n">~3</div></div>
+</div>
+</div>
+<div class="card">
+<div class="card-title" data-i18n="t001">👨‍👩‍👧 קבוצת ראדון — המשפחה הגדולה ביותר</div>
+<p data-i18n="t018">
+<span class="hi">20+ רשומות</span> מראדון (Radun), שנות לידה <span class="hi">1893–1937</span> — פרוסה של 44 שנה = לפחות <b>2–3 דורות</b>.<br/><br/>
+        יאנקל שקוביצקי (1893) ובלומה נ. קפלן (1898) — ראש המשפחה הסביר, עם 10+ ילדים.<br/><br/>
+<span class="hi2">כפילות כפולה</span>: חלק נרשמו גם כ"ראדון, פולין" וגם כ"בלורוסיה" — אותו מקום, שני עדים.
+      </p>
+</div>
+<div class="card">
+<div class="card-title" data-i18n="t002">💍 נשים ששינו שם לאחר נישואין</div>
+<p data-i18n="t019" style="font-size:0.87rem; line-height:1.85">
+<span class="hi">חיה שקוביצקי (#25)</span> → נישאה לקדיש פרנסקיס (#76). בתם שרה (#74), <b>גיל 5</b>, נרצחה.<br/><br/>
+<span class="hi">שינה/פייגה שקוביצקי</span> → נישאה ליוסף זאקס (#75), ראש ישיבה בקובנה.<br/><br/>
+<span class="hi">שרה לוין (#5/70)</span> → נישאה למשה שקוביצקי (ריגה).<br/><br/>
+<span class="hi">רחל דרוסקוביציוטה (#59)</span> → נרשמה כ"שאקוביצקינה" (קאונס).
+      </p>
+</div>
+<div class="card birth-card-full">
+<div class="card-title" data-i18n="t003">📅 מגמת לידות לפי שנה</div>
+<div class="birth-chart" id="birth-chart"></div>
+<p data-i18n="t020" style="font-size:0.78rem; color:var(--text-muted); margin-top:0.85rem; line-height:1.6">
+        שיא ראשון: 1889–1900 (דור ההורים) · שיא שני: 1919–1935 (דור הילדים).<br/>
+        הצעיר/ה ביותר: רוחל שקוביצקי, <b>נולדה 1937</b> (#35).
+      </p>
+</div>
+</div>
+<!-- CONNECTIONS TABLE -->
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-title">⏳ ציר זמן — שנות חיים לפי מקום</div>
+  <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.6rem;line-height:1.6">
+    כל פס = שנות חיים. <span style="color:#ef4444">■</span> נרצח/ה 
+    <span style="margin-right:6px;color:#f59e0b">■</span> גורש/פונה 
+    <span style="margin-right:6px;color:#22c55e">■</span> שרד/ה 
+    <span style="margin-right:6px;color:#9ca3af">■</span> לא ידוע · 
+    שנת פטירה של נרצחים ≈ משוערת לפי קורות האזור.
+  </p>
+  <div style="overflow-x:auto">
+    <canvas id="timeline-chart" style="display:block;max-width:100%"></canvas>
+  </div>
+</div>
+<div class="card" style="margin-bottom:1.5rem">
+<div class="card-title" data-i18n="t004">📋 טבלת קשרים מתועדים בין רשומות</div>
+<div class="conn-table-wrap" style="margin-top:0.8rem">
+<table class="conn-table">
+<thead>
+<tr><th>רשומה א׳</th><th>קשר</th><th>רשומה ב׳</th><th>מקור</th></tr>
+</thead>
+<tbody id="conn-tbody"></tbody>
+</table>
+</div>
+</div>
+<!-- RESEARCH RECOMMENDATIONS -->
+<div class="tree-block" style="margin-bottom:0">
+<div class="tree-head" style="background:linear-gradient(135deg,#0e7490,#0d9488)">
+<h2 data-i18n="t210">🔭 המלצות להמשך המחקר</h2>
+<span class="loc-tag" data-i18n="t224">סדר עדיפויות: גבוה → בינוני → נמוך</span>
+</div>
+<div class="tree-body">
+<div class="cards-grid" style="margin-bottom:0">
+<!-- Priority 1 -->
+<div class="card" style="border-right:4px solid #dc2626">
+<div class="card-title" data-i18n="t005" style="color:#dc2626">🔴 עדיפות גבוהה — קצוות פתוחים</div>
+<p data-i18n="t021" style="font-size:0.83rem;line-height:1.95">
+<b>1. שמואיל שכוביצקי (האב)</b> — חסרה רשומת יד ושם מלאה. לבדוק: JRI-Poland, לידות ביאליסטוק–גרודנה 1860–1880. האם נרצח? האם מת לפני המלחמה?<br/><br/>
+<b>2. אח לא ידוע של אברם שכוביצקי</b> — נסע לאמריקה ~1905/06 (שמו לא ידוע). בדוק <a href="https://www.ellisisland.org" style="color:#0891b2" target="_blank">Ellis Island</a> בחיפוש "Shakhovitzky / Shekhovitzky" בשנים 1905–1915. ייתכן צאצאים בארה"ב.<br/><br/>
+<b>3. איטה קוזלובסקי (סבתא-רבתא)</b> — משפחתה בגרודנה. לבדוק ספר יזכור גרודנה וארכיון NHABG (National Historical Archives Belarus, Grodno) לשם Kozlovsky.<br/><br/>
+<b>4. רשומה #15/#58 — דף העד המלא</b> — מי הגיש? מתי? פרטים אלה יכולים לחשוף קרוב משפחה ששרד.
+          </p>
+</div>
+<!-- Priority 2 -->
+<div class="card" style="border-right:4px solid #f59e0b">
+<div class="card-title" data-i18n="t006" style="color:#b45309">🟡 עדיפות בינונית — קשרים לאמת</div>
+<p data-i18n="t022" style="font-size:0.83rem;line-height:1.95">
+<b>5. ענף ראדון ↔ ביאליסטוק</b> — יאנקל (#29/47) מראדון, שנת לידה 1893, כמו אברם. האם קרובים? ראדון וביאליסטוק — 90 ק"מ בלבד. בדוק JRI-Poland לשם שקוביצקי בראדון לפני 1900.<br/><br/>
+<b>6. ענף הכהנים ↔ שקוביצקי</b> — הקשר בין Josef Zaks (#75) לשינה שקוביצקי וייחוס הכהונה. בדוק ארכיוני קובנה (Kaunas) לנישואין.<br/><br/>
+<b>7. רשומות #60–#67 (לטביה כללי)</b> — Īzaks, Zāmuels, Zālamans, Mirjama — ייתכן ענף נוסף בלטביה שלא הוצלב. האם קשורים לריגה או לדאוגבפילס?<br/><br/>
+<b>8. רשומות #18–#22 ו-#48–#50 (בלורוסיה כללי)</b> — ה"שוקוביצקי" ללא מיקום ספציפי. ייתכן מראדון, גרודנה, או סלונים.
+          </p>
+</div>
+<!-- Priority 3 -->
+<div class="card" style="border-right:4px solid #6b7280">
+<div class="card-title" data-i18n="t007" style="color:#6b7280">⚪ עדיפות נמוכה — השלמות</div>
+<p data-i18n="t023" style="font-size:0.83rem;line-height:1.95">
+<b>9. ארכיוני סמרה/קויביצ׳ב</b> — רישום קומוניסטים מפונים 1944. אישור נוסף לסיפור אברם.<br/><br/>
+<b>10. רחל דרוסקוביציוטה (#59, קאונס)</b> — נרשמה כ"שאקוביצקינה". האם שם הנעורים "דרוסקוביץ" קשור לאזור? בדוק ממשפחת שקוביצקי דרך נישואין.<br/><br/>
+<b>11. לובה גרינבוים (#13↔#23, וילנה)</b> — כפילות חשודה. האם אותה אישה? בדוק Item ID ביד ושם לאמת.<br/><br/>
+<b>12. מרים שקוביצקי (#61, ריגה, née Baran)</b> — השם Baran — יהודי לטבי נפוץ. ייתכן קשר לענף ריגה דרך נישואין. בדוק ארכיוני ריגה.
+          </p>
+</div>
+<!-- Databases to check -->
+<div class="card" style="border-right:4px solid #0891b2">
+<div class="card-title" data-i18n="t008" style="color:#0891b2">🌐 מסדי נתונים לבדיקה</div>
+<p data-i18n="t024" style="font-size:0.83rem;line-height:2">
+<a href="https://collections.yadvashem.org/en/names" style="color:#0891b2" target="_blank"><b>יד ושם — מסד שמות</b></a> — חיפוש ידני לווריאציות: Shakovitzky / Shekhovitzky / Shukovitzky<br/>
+<a href="https://www.jewishgen.org/databases" style="color:#0891b2" target="_blank"><b>JRI-Poland / JewishGen</b></a> — רשומות לידה, נישואין, פטירה, ביאליסטוק–גרודנה<br/>
+<a href="https://www.ellisisland.org" style="color:#0891b2" target="_blank"><b>Ellis Island</b></a> — ברת שכוביצקי, ~1905–1915<br/>
+<a href="https://www.familysearch.org" style="color:#0891b2" target="_blank"><b>FamilySearch</b></a> — מיקרופישים ביאליסטוק, לידות 1850–1930<br/>
+<a href="https://www.geni.com/projects/Jewish-Families-from-Hrodna-Grodno-Belarus/26227" style="color:#0891b2" target="_blank"><b>Geni — Jewish Families Grodno</b></a> — פרויקט גנאלוגיה לגרודנה<br/>
+<b>ספר יזכור גרודנה</b> (Grodno Yizkor Book) — זמין ב-JewishGen ובספריה הלאומית
+          </p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ══════════════ PANEL: FAMILIES ══════════════ -->
+<div class="panel" id="panel-families">
+<!-- Family 1 -->
+<div class="tree-block">
+<div class="tree-head">
+<h2 data-i18n="t211">🏛 משפחת ג׳ופה–שקוביצקי</h2>
+<span class="loc-tag" data-i18n="t225">📍 דאוגבפילס + ריגה, לטביה</span>
+</div>
+<div class="tree-body">
+<!-- Gen 0 -->
+<div class="gen">
+<div class="couple">
+<div class="p-node">
+<div class="p-name" data-i18n="t034">משה קלים</div>
+<div class="p-detail" data-i18n="t070">סב/סבתא של הדסה</div>
+</div>
+<div class="marry-sym">×</div>
+<div class="p-node">
+<div class="p-name" data-i18n="t035">הינדה קלים</div>
+<div class="p-detail" data-i18n="t071">סבתא</div>
+</div>
+</div>
+<div style="width:2.5rem"></div>
+<div class="couple">
+<div class="p-node">
+<div class="p-name" data-i18n="t036">משה שקוביצקי</div>
+<div class="p-detail" data-i18n="t072">ריגה, לטביה</div>
+</div>
+<div class="marry-sym">×</div>
+<div class="p-node murdered">
+<div class="p-name" data-i18n="t037">שרה (לוין) שקוביצקי</div>
+<div class="p-id" data-i18n="t106">#5 / #70</div>
+<div class="p-detail" data-i18n="t073">ריגה · נרצחה</div>
+</div>
+</div>
+</div>
+<div class="spacer"></div>
+<div style="display:flex;justify-content:center;gap:10rem">
+<div class="vcon" style="height:22px"></div>
+<div class="vcon" style="height:22px"></div>
+</div>
+<!-- Gen 1 -->
+<div class="gen" style="gap:1.1rem">
+<div class="couple">
+<div class="p-node murdered">
+<div class="p-name" data-i18n="t038">שפרה (קלים) ג׳ופה</div>
+<div class="p-id" data-i18n="t107">#71</div>
+<div class="p-detail" data-i18n="t074">דאוגבפילס · נרצחה</div>
+</div>
+<div class="marry-sym">×</div>
+<div class="p-node">
+<div class="p-name" data-i18n="t039">קלמן ג׳ופה</div>
+<div class="p-detail" data-i18n="t075">בעל שפרה</div>
+</div>
+</div>
+<div class="dashed-line"></div>
+<div class="p-node murdered">
+<div class="p-name" data-i18n="t040">דבורה שקוביצקי</div>
+<div class="p-id" data-i18n="t108">#9 / #73</div>
+<div class="p-detail" data-i18n="t076">ריגה · בת משה ושרה · נרצחה</div>
+</div>
+</div>
+<div class="spacer"></div>
+<div style="display:flex;justify-content:center;gap:4.5rem">
+<div class="vcon" style="height:22px"></div>
+<div class="vcon" style="height:22px"></div>
+</div>
+<!-- Gen 2 -->
+<div class="gen" style="gap:1.1rem">
+<div class="p-node murdered">
+<div class="p-name" data-i18n="t041">חנה ג׳ופה</div>
+<div class="p-id" data-i18n="t109">#72</div>
+<div class="p-detail" data-i18n="t077">דאוגבפילס · בת שפרה וקלמן · נרצחה</div>
+</div>
+<div class="p-node key">
+<div class="p-name" data-i18n="t042">הדסה שקוביצקי ג׳ופה</div>
+<div class="p-id" data-i18n="t110">#12 — המגישה המרכזית</div>
+<div class="p-detail" data-i18n="t078">דאוגבפילס · הגישה 4 עדויות</div>
+</div>
+</div>
+<div class="tree-note" data-i18n="t201">
+        ─── קו רצוף = קשר הורים–ילד מתועד ביד ושם  │  ‐ ‐ ‐ קו מקווקו = קשר משוער לפי הגשת עדויות<br/>
+<b>הדסה (#12)</b>: שם נעורים שקוביצקי, הגישה עדות עבור אמה שפרה, אחותה חנה, וקרובי ריגה.
+      </div>
+</div>
+</div>
+<!-- Family 2 -->
+<div class="tree-block">
+<div class="tree-head">
+<h2 data-i18n="t212">🏡 משפחת פרנסקי–שקוביצקי + זאקס</h2>
+<span class="loc-tag" data-i18n="t226">📍 נייסטאט, ליטא · קאונס, ליטא</span>
+</div>
+<div class="tree-body">
+<div class="gen" style="align-items:flex-start; gap:2rem">
+<!-- Prenskis side -->
+<div style="display:flex;flex-direction:column;align-items:center;gap:0">
+<div class="couple">
+<div class="p-node murdered">
+<div class="p-name" data-i18n="t043">חיה / ח׳איה שקוביצקי</div>
+<div class="p-id" data-i18n="t111">#25</div>
+<div class="p-detail" data-i18n="t079">נייסטאט · שם נעורים שקוביצקי</div>
+</div>
+<div class="marry-sym">×</div>
+<div class="p-node murdered">
+<div class="p-name" data-i18n="t044">קדיש פרנסקיס</div>
+<div class="p-id" data-i18n="t112">#76</div>
+<div class="p-detail" data-i18n="t080">נייסטאט · אמו: פייגה</div>
+</div>
+</div>
+<div class="vcon" style="height:22px;margin-top:0"></div>
+<div class="p-node murdered" style="border-color:#fca5a5;background:#fff5f5">
+<div class="p-name" data-i18n="t045" style="color:#b91c1c">⚡ שרה פרנסקי — גיל 5</div>
+<div class="p-id" data-i18n="t113">#74</div>
+<div class="p-detail" data-i18n="t081">נייסטאט · נרצחה · 2 רשומות (כפול)</div>
+</div>
+</div>
+<!-- divider -->
+<div style="width:2px;height:80px;background:var(--border);align-self:center"></div>
+<!-- Zaks side -->
+<div style="display:flex;flex-direction:column;align-items:center;gap:0">
+<div class="couple">
+<div class="p-node murdered">
+<div class="p-name" data-i18n="t046">יוסף חיים זאקס</div>
+<div class="p-id" data-i18n="t114">#75</div>
+<div class="p-detail" data-i18n="t082">קאונס · ראש ישיבה · נ׳ 1879</div>
+</div>
+<div class="marry-sym">×</div>
+<div class="p-node">
+<div class="p-name" data-i18n="t047">שינה / פייגה שקוביצקי</div>
+<div class="p-detail" data-i18n="t083">אשת יוסף (לא ברשימה)</div>
+</div>
+</div>
+<div class="vcon" style="height:22px"></div>
+<div class="p-node unknown">
+<div class="p-name" data-i18n="t048">ילדים לא ידועים</div>
+<div class="p-detail" data-i18n="t084">לא נמצאו רשומות</div>
+</div>
+</div>
+</div>
+<div class="tree-note" data-i18n="t202">
+<b>שרה פרנסקי (#74)</b> — הילדה הצעירה ביותר עם גיל ידוע (5) ברשימה כולה. שתי רשומות שונות לאותה ילדה = כפילות.<br/>
+<b>יוסף זאקס (#75)</b> — נולד ברטובה (טלשיאי, ליטא). עדות הוגשה ע״י רחל חדש.
+      </div>
+</div>
+</div>
+<!-- Family 3: Radon -->
+<div class="tree-block">
+<div class="tree-head">
+<h2 data-i18n="t213">👨‍👩‍👧‍👦 משפחת שקוביצקי מראדון</h2>
+<span class="loc-tag" data-i18n="t227">📍 ראדון (Radun), פולין/בלורוסיה</span>
+</div>
+<div class="tree-body">
+<div style="font-size:0.74rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.6rem">דור א׳ — 1893–1900 · שחזור היפותטי</div>
+<div class="gen" style="justify-content:flex-start; flex-wrap:wrap; gap:0.7rem">
+<div class="couple">
+<div class="p-node murdered">
+<div class="p-name" data-i18n="t049">יאנקל שקוביצקי</div>
+<div class="p-id" data-i18n="t115">#29 / #47</div>
+<div class="p-detail" data-i18n="t085">1893 · ראדון</div>
+</div>
+<div class="marry-sym">×?</div>
+<div class="p-node murdered">
+<div class="p-name" data-i18n="t050">בלומה (קפלן) שקוביצקאיה</div>
+<div class="p-id" data-i18n="t116">#54</div>
+<div class="p-detail" data-i18n="t086">1898 · ראדון</div>
+</div>
+</div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t051">ריבה שקוביצקאיה</div><div class="p-id" data-i18n="t117">#17 / #68</div><div class="p-detail" data-i18n="t087">1894 · ראדון</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t052">מאיר שקוביצקי</div><div class="p-id" data-i18n="t118">#40</div><div class="p-detail" data-i18n="t088">1897 · ראדון</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t053">בלומה שקוביצקי</div><div class="p-id" data-i18n="t119">#33</div><div class="p-detail" data-i18n="t089">1908 · ראדון</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t054">מאיור שקוביצקי</div><div class="p-id" data-i18n="t120">#34</div><div class="p-detail" data-i18n="t090">1908 · ראדון</div></div>
+</div>
+<div class="spacer"></div>
+<div class="vcon" style="height:20px;margin-right:auto;margin-left:auto;max-width:2px"></div>
+<div style="font-size:0.74rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin:0.5rem 0">דור ב׳ — 1919–1937 · ילדים אפשריים</div>
+<div class="gen" style="justify-content:flex-start; flex-wrap:wrap; gap:0.6rem">
+<div class="p-node murdered"><div class="p-name" data-i18n="t055">זלמון</div><div class="p-id" data-i18n="t121">#28/46</div><div class="p-detail" data-i18n="t091">1919</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t056">פרומה</div><div class="p-id" data-i18n="t122">#55</div><div class="p-detail" data-i18n="t092">1920</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t057">פרומה ב׳</div><div class="p-id" data-i18n="t123">#32</div><div class="p-detail" data-i18n="t093">1921</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t058">ברקו</div><div class="p-id" data-i18n="t124">#27/45</div><div class="p-detail" data-i18n="t094">1922</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t059">לובה</div><div class="p-id" data-i18n="t125">#16</div><div class="p-detail" data-i18n="t095">1922</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t060">נחמה</div><div class="p-id" data-i18n="t126">#56</div><div class="p-detail" data-i18n="t096">1923</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t061">אליה</div><div class="p-id" data-i18n="t127">#52</div><div class="p-detail" data-i18n="t097">1926</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t062">נחמה ב׳</div><div class="p-id" data-i18n="t128">#31</div><div class="p-detail" data-i18n="t098">1926</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t063">אלקה</div><div class="p-id" data-i18n="t129">#30</div><div class="p-detail" data-i18n="t099">1928</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t064">נאום</div><div class="p-id" data-i18n="t130">#37</div><div class="p-detail" data-i18n="t100">1929</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t065">נוחים</div><div class="p-id" data-i18n="t131">#39</div><div class="p-detail" data-i18n="t101">1929</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t066">אסתרה</div><div class="p-id" data-i18n="t132">#36</div><div class="p-detail" data-i18n="t102">1930</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t067">אסתר</div><div class="p-id" data-i18n="t133">#53</div><div class="p-detail" data-i18n="t103">1932</div></div>
+<div class="p-node murdered"><div class="p-name" data-i18n="t068">ריחיל</div><div class="p-id" data-i18n="t134">#57</div><div class="p-detail" data-i18n="t104">1935</div></div>
+<div class="p-node murdered" style="border-color:#f87171;background:#fff0f0">
+<div class="p-name" data-i18n="t069" style="color:#b91c1c">⚡ רוחל</div>
+<div class="p-id" data-i18n="t135">#35</div>
+<div class="p-detail" data-i18n="t105">1937 — הצעירה</div>
+</div>
+</div>
+<div class="tree-note" data-i18n="t203">
+        ★ שחזור <b>היפותטי</b> — מבוסס על מקום מגורים זהה ורצף שנות לידה. אין תיעוד ישיר של קשרי הורים–ילדים ביד ושם.<br/>
+        כפילות: חלק נרשמו גם כ"ראדון, פולין" וגם כ"בלורוסיה" (שתי גרסאות לאותו מיקום).<br/>
+        ⚡ <b>רוחל שקוביצקי (#35)</b> — נולדה 1937, הצעירה ביותר ברשימה כולה.
+      </div>
+</div>
+</div>
+</div><!-- /families -->
+<!-- ══════════════ PANEL: MAP ══════════════ -->
+<div class="panel" id="panel-map">
+<div class="map-legend">
+<strong>מקרא:</strong>
+<div class="legend-row"><div class="leg-dot" style="background:var(--lt)"></div>ליטא</div>
+<div class="legend-row"><div class="leg-dot" style="background:var(--lv)"></div>לטביה</div>
+<div class="legend-row"><div class="leg-dot" style="background:var(--pl)"></div>פולין</div>
+<div class="legend-row"><div class="leg-dot" style="background:var(--by)"></div>בלורוסיה</div>
+<div class="legend-row"><div class="leg-dot" style="background:#b45309"></div>גרודנה (ענף קוזלובסקי)</div>
+<div class="legend-row" style="color:var(--text-muted);font-size:0.78rem;margin-right:auto">⬤ גודל = מספר אנשים · לחץ על עיגול לפרטים</div>
+</div>
+<div id="map"></div>
+</div>
+<!-- ══════════════ PANEL: KOHEN BRANCH ══════════════ -->
+<div class="panel" id="panel-kohen">
+<!-- Toggle bar -->
+<div class="toggle-bar">
+<div>
+<div class="toggle-bar-title" data-i18n="t238">🕍 הענף של המגיד ממינסק (הרב בנימין שקוביצקי הכהן) — הצלבה עם רשומות יד ושם</div>
+<div style="font-size:0.78rem;color:#7c3aed99;margin-top:0.2rem">
+        שכוביצקי = שקוביצקי = שאקאוויצקי · הכהנים מאיוויא–ראדון–מינסק
+      </div>
+</div>
+<button class="toggle-btn" id="xref-toggle" onclick="toggleXref()">
+<span class="toggle-dot"></span>
+<span id="xref-toggle-lbl">הצלבה: כבוי</span>
+</button>
+</div>
+<!-- Layout: tree + side info -->
+<div class="kohen-layout">
+<!-- LEFT: Family tree -->
+<div class="tree-block" style="margin-bottom:0">
+<div class="tree-head" style="background:linear-gradient(135deg,#7c3aed,#5b21b6)">
+<h2 data-i18n="t214">🌳 עץ יוחסין — הכהנים שקוביצקי</h2>
+<span class="loc-tag" data-i18n="t228">4 דורות מתועדים</span>
+</div>
+<div class="tree-body">
+<!-- Gen I -->
+<div style="text-align:center; margin-bottom:0.3rem">
+<div class="kohen-gen-label" data-i18n="t164">דור א׳ — שורש</div>
+<div class="kohen-node anchor">
+<div class="kohen-name" data-i18n="t136">חיים שקוביצקי</div>
+<div class="kohen-sub" data-i18n="t147">📍 מינסק (?)</div>
+<div class="kohen-note-sm" data-i18n="t159">ייתכן שהוא "המגיד ממינסק"</div>
+</div>
+</div>
+<div class="kohen-arrow"></div>
+<!-- Gen II -->
+<div style="text-align:center; margin-bottom:0.3rem">
+<div class="kohen-gen-label" data-i18n="t165">דור ב׳</div>
+<div class="kohen-spouse" style="justify-content:center">
+<div class="kohen-node">
+<div class="kohen-name" data-i18n="t137">נפתלי שקוביצקי</div>
+<div class="kohen-sub" data-i18n="t148">📍 איוויא (Iviya)</div>
+</div>
+<div class="kohen-x">×</div>
+<div class="kohen-node">
+<div class="kohen-name" data-i18n="t138">מרת מרים בת חיים</div>
+</div>
+</div>
+</div>
+<div class="kohen-arrow"></div>
+<!-- Gen III -->
+<div style="text-align:center; margin-bottom:0.3rem">
+<div class="kohen-gen-label" data-i18n="t166">דור ג׳</div>
+<div class="kohen-spouse" style="justify-content:center">
+<div class="kohen-node anchor">
+<div class="kohen-name" data-i18n="t139">רבי מרדכי יוסף הכהן שקוביצקי</div>
+<div class="kohen-sub" data-i18n="t149">📍 ראדון / מינסק (?)</div>
+</div>
+<div class="kohen-x">×</div>
+<div class="kohen-node">
+<div class="kohen-name" data-i18n="t140">מרת גיטל בת יוסף</div>
+</div>
+</div>
+</div>
+<div class="kohen-arrow"></div>
+<!-- Gen IV -->
+<div style="text-align:center">
+<div class="kohen-gen-label" data-i18n="t167">דור ד׳ — ידוע</div>
+<div class="kohen-node kohen-key">
+<div class="kohen-name" data-i18n="t141">רבי בנימין שקוביצקי הכהן</div>
+<div class="kohen-sub" data-i18n="t150">מראשי כולל חזון-איש</div>
+<div class="kohen-sub" data-i18n="t151">חתן: הרב שמריהו גריינימן</div>
+</div>
+</div>
+<div class="tree-note" data-i18n="t204" style="margin-top:1rem;border-right-color:#7c3aed;background:#f5f3ff">
+<b>הכהנים:</b> השם "הכהן" מיוחס לענף זה — ייתכן שייחוסם לכהונה מודגש בשמם.<br/>
+<b>איוויא</b> נמצאת ~30 ק"מ מ<b>ראדון</b> — יש 20+ רשומות מראדון בקובץ (ראה הצלבה).
+        </div>
+</div>
+</div>
+<!-- RIGHT: Gateshead branch + notes -->
+<div>
+<div class="tree-block" style="margin-bottom:1rem">
+<div class="tree-head" style="background:linear-gradient(135deg,#7c3aed,#5b21b6)">
+<h2 data-i18n="t215">❓ ענף גייטסהעד — לבדוק קשר</h2>
+<span class="loc-tag" data-i18n="t229">אולי קשור</span>
+</div>
+<div class="tree-body">
+<div style="text-align:center; margin-bottom:0.3rem">
+<div class="kohen-gen-label" data-i18n="t168">לבדוק — דור ב׳ ?</div>
+<div class="kohen-node uncertain">
+<div class="kohen-name" data-i18n="t142">הגאון רבי נפתלי הכהן שקוביצקי זצ"ל</div>
+<div class="kohen-sub" data-i18n="t152">= רבי נפתלי שאקאוויצקי</div>
+<div class="kohen-sub" data-i18n="t153">אב"ד גייטסהעד · נפטר תשכ"ה (1965)</div>
+<div class="kohen-note-sm" data-i18n="t160">מנהיג היהדות החרדית בבריטניה אחרי מלחמת העולם</div>
+</div>
+</div>
+<div class="kohen-arrow"></div>
+<div style="text-align:center">
+<div class="kohen-gen-label" data-i18n="t169">חתן</div>
+<div class="kohen-node" style="border-color:#0891b244">
+<div class="kohen-name" data-i18n="t143">רבי בצלאל ראקוב</div>
+<div class="kohen-sub" data-i18n="t154">רבה של גייטסהעד</div>
+</div>
+</div>
+<div class="tree-note" data-i18n="t205" style="margin-top:1rem;border-right-color:#7c3aed;background:#f5f3ff">
+            ⚠ <b>לאמת:</b> האם נפתלי הכהן שקוביצקי מגייטסהעד הוא מאותו ענף?<br/>
+            ה"שאקאוויצקי" ↔ "שקוביצקי הכהן" — שם ותואר תואמים. יש לחפש מקורות בספרי זיכרון ליטאים.
+          </div>
+</div>
+</div>
+<div class="card">
+<div class="card-title" data-i18n="t009">📌 הקשר ל"מגיד ממינסק"</div>
+<p data-i18n="t025" style="font-size:0.85rem;line-height:1.85">
+<span class="hi">חיים שקוביצקי</span>, אביו של נפתלי מאיוויא, נחשב (לפי מסורת משפחתית) ל<b>"המגיד ממינסק"</b> — דרשן ומוכיח שפעל במינסק, בלורוסיה.<br/><br/>
+          📍 <b>מינסק בקובץ יד ושם:</b> רשומות <span class="hi">#2</span> ו-<span class="hi">#8</span> הן משקוביצקים שנולדו/חיו במינסק — ייתכן שהם קרובי המגיד.<br/><br/>
+          📍 <b>ראדון ← איוויא:</b> נפתלי מאיוויא, ביתה סמוכה לראדון — ו<span class="hi">20+ רשומות</span> ממשפחת שקוביצקי מראדון נמצאות בקובץ.
+        </p>
+</div>
+</div>
+</div><!-- /kohen-layout -->
+<!-- Cross-reference section (toggle) -->
+<div class="xref-section" id="xref-section">
+<div class="tree-block">
+<div class="tree-head" style="background:linear-gradient(135deg,#7c3aed,#5b21b6)">
+<h2 data-i18n="t216">🔍 הצלבה: רשומות יד ושם ← ענף הכהנים</h2>
+<span class="loc-tag" data-i18n="t230">מופיע כשהצלבה פעילה</span>
+</div>
+<div class="tree-body">
+<div class="xref-table-wrap">
+<table class="xref-table">
+<thead>
+<tr>
+<th>#</th><th>שם</th><th>מקום</th><th>קשר אפשרי לענף הכהנים</th><th>ודאות</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><b>#2</b></td>
+<td>פייגה שקוביצקי</td>
+<td>מינסק</td>
+<td>מינסק = עיר המגיד (חיים שקוביצקי). ייתכן קרובת שורש.</td>
+<td><span class="cert-med">אפשרי</span></td>
+</tr>
+<tr>
+<td><b>#8</b></td>
+<td>גלל שקוביצקי (1889)</td>
+<td>מינסק</td>
+<td>בן-דור שהמגיד פעל בו. ייתכן קרוב משפחה ישיר.</td>
+<td><span class="cert-med">אפשרי</span></td>
+</tr>
+<tr>
+<td><b>#29/#47</b></td>
+<td>יאנקל שקוביצקי (1893)</td>
+<td>ראדון</td>
+<td>ראדון ~30 ק"מ מאיוויא (מושב נפתלי). בן-דור של מרדכי יוסף הכהן.</td>
+<td><span class="cert-med">אפשרי</span></td>
+</tr>
+<tr>
+<td><b>#33</b></td>
+<td>בלומה שקוביצקי (1908)</td>
+<td>ראדון</td>
+<td>אולי בת-דור נפתלי, ממשפחת ראדון.</td>
+<td><span class="cert-low">נמוך</span></td>
+</tr>
+<tr>
+<td><b>#34</b></td>
+<td>מאיור שקוביצקי (1908)</td>
+<td>ראדון</td>
+<td>בן-דור, ראדון. ייתכן קרוב לנפתלי / מרדכי יוסף.</td>
+<td><span class="cert-low">נמוך</span></td>
+</tr>
+<tr>
+<td><b>#40</b></td>
+<td>מאיר שקוביצקי (1897)</td>
+<td>ראדון</td>
+<td>בן-דור, שנת לידה קרובה למרדכי יוסף הכהן (דור ג׳).</td>
+<td><span class="cert-low">נמוך</span></td>
+</tr>
+<tr style="background:#faf8ff">
+<td><b>נפתלי?</b></td>
+<td>רבי נפתלי שאקאוויצקי</td>
+<td>גייטסהעד (אנגליה)</td>
+<td>שם + תואר כהן תואמים. ייתכן בן-דור נפתלי מאיוויא, ניצל והיגר.</td>
+<td><span class="cert-check">לבדוק</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="tree-note" data-i18n="t206" style="margin-top:1rem;border-right-color:#7c3aed;background:#f5f3ff">
+<b>🔬 המלצות המשך מחקר:</b><br/>
+          1. חיפוש בספרי יזכור של <b>איוויא</b> (Iviya/Ivyanets, בלורוסיה) — כולל שמות שקוביצקי<br/>
+          2. חיפוש בפנקסי הקהילה של <b>ראדון</b> — כינוי "הכהן" ברשומות<br/>
+          3. חיפוש מתועד על <b>נפתלי שאקאוויצקי</b> (גייטסהעד) — מוצא ממשפחה ← <b>מינסק / ליטא</b>?<br/>
+          4. בדיקה ביד ושם: האם יש רשומות שהוגשו על-ידי <b>בנימין שקוביצקי הכהן</b> או צאצאיו<br/>
+          5. חיפוש ב-<a href="https://www.jewishgen.org/databases/Lithuania/" style="color:#7c3aed" target="_blank">JewishGen Lithuania</a> על שם "Shakovitzki" + "Kohen" + "Iviya"
+        </div>
+</div>
+</div>
+</div><!-- /xref-section -->
+</div><!-- /panel-kohen -->
+<!-- ══════════════ PANEL: ZIV FAMILY ══════════════ -->
+<div class="panel" id="panel-ziv">
+<!-- ═══ CONFIRMED DISCOVERY BANNER ═══ -->
+<div style="background:linear-gradient(135deg,#15803d,#0d9488);border-radius:var(--radius);padding:1rem 1.4rem;margin-bottom:1rem;color:#fff;display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap">
+<div style="font-size:2rem">✅</div>
+<div style="flex:1">
+<div style="font-size:1rem;font-weight:800;margin-bottom:0.3rem">רשומה #15/#58 ביד ושם = סב-רבא אברם שכוביצקי — מאושר לחלוטין!</div>
+<div style="font-size:0.83rem;opacity:0.93;line-height:1.65">
+<b>ביאליסטוק, 1897</b> · רשום ברשימת <b>קומוניסטים שפונו לקויביצ׳ב (Kuybyshev), פבר׳–מרץ 1944</b><br/>
+        קויביצ׳ב = <b>סמרה של היום</b> 🏙 — המקום בו נולדו <b>ארקדי ו-זיו</b>! · אביו: <b>Samoil/Samuil</b> = שמואל ✅
+      </div>
+</div>
+</div>
+<!-- ═══ KUYBYSHEV HIGHLIGHT BOX ═══ -->
+<div style="background:#fef9c3;border:2px solid #f59e0b;border-radius:var(--radius);padding:0.85rem 1.2rem;margin-bottom:0.7rem;font-size:0.85rem;line-height:1.8">
+<span style="font-size:1.1rem">🏙</span>
+<b style="color:#92400e"> קויביצ׳ב (Кuйбышев) = סמרה (Самара) — תחנת ביניים:</b><br/>
+    אברם <b>פונה לשם כקומוניסט בפבר׳–מרץ 1944</b> (לפני שחרור בלארוס מהנאצים, אוגוסט 1944).
+    העיר נקראה <b>קויביצ׳ב</b> בשנים 1935–1991, ולאחר מכן שב שמה המקורי — <b>סמרה</b>.
+  </div>
+<!-- ═══ VITEBSK HIGHLIGHT BOX — NEW ═══ -->
+<div style="background:#eff6ff;border:2px solid #3b82f6;border-radius:var(--radius);padding:0.85rem 1.2rem;margin-bottom:1.3rem;font-size:0.85rem;line-height:1.8">
+<span style="font-size:1.1rem">🏙</span>
+<b style="color:#1e3a8a"> ⬅ אחרי השחרור: אברם חוזר לבלרוס ומתיישב בוויטבסק (Vitebsk / Віцебск):</b><br/>
+    ויטבסק שוחררה מהנאצים ב-<b>26 ביוני 1944</b> · אברם לא יכול לחזור לביאליסטוק (עברה לפולין, 1945) ·
+    <b>ולדימיר שכוביצקי — סבא של זיו — נולד בוויטבסק</b>, מה שמוכיח שאברם שב לבלרוס.
+    ויטבסק = עיר יהודית היסטורית, מולדתו של <b>מארק שאגאל</b> 🎨.
+  </div>
+<!-- ═══ MAIN LAYOUT ═══ -->
+<div style="margin-bottom:1.4rem">
+<!-- 5-GENERATION TREE FULL WIDTH -->
+<div class="tree-block" style="margin-bottom:1.2rem">
+<div class="tree-head" style="background:linear-gradient(135deg,#15803d,#0d9488)">
+<h2 data-i18n="t217">🌳 שושלת שכוביצקי — 5 דורות</h2>
+<span class="loc-tag" data-i18n="t231">ביאליסטוק → קויביצ׳ב → ויטבסק → ישראל</span>
+</div>
+<div class="tree-body" style="overflow-x:auto;padding:1.4rem 1.1rem">
+
+<!-- ─── Gen I ─── -->
+<div style="font-size:0.7rem;font-weight:700;color:#16a34a88;text-transform:uppercase;letter-spacing:0.08em;text-align:center;margin-bottom:0.4rem">דור א׳ — שורש</div>
+<div class="gen">
+<div class="ziv-node root">
+<div class="ziv-name" data-i18n="t173">שמואיל (שמואל) שכוביצקי</div>
+<div class="ziv-sub" data-i18n="t179">📍 ביאליסטוק / גרודנה (?)</div>
+<div class="ziv-note-sm" data-i18n="t189">✅ מאושר ביד ושם: "Samoil/Samuil" — אביו של אברם</div>
+</div>
+</div>
+
+<div class="spacer"></div>
+<div style="width:2px;height:22px;background:linear-gradient(180deg,#16a34a66,#16a34a99);margin:0 auto"></div>
+
+<!-- ─── Gen II ─── -->
+<div style="font-size:0.7rem;font-weight:700;color:#16a34a88;text-transform:uppercase;letter-spacing:0.08em;text-align:center;margin-bottom:0.4rem">דור ב׳ — בני שמואיל</div>
+<div class="gen" style="justify-content:center;align-items:flex-start;flex-wrap:wrap;gap:1rem">
+<div class="ziv-node unknown" data-i18n="t196" style="opacity:0.82;align-self:center">
+<div class="ziv-name">אח לא ידוע</div>
+<div class="ziv-sub">נ. אמריקה ~1905/06</div>
+<div class="ziv-sub">🇺🇸 שמו לא ידוע</div>
+</div>
+<div class="dashed-line"></div>
+<div class="couple">
+<div class="ziv-node root">
+<div class="ziv-name" data-i18n="t174">אברם שכוביצקי</div>
+<div class="ziv-sub" data-i18n="t180" style="color:#059669;font-weight:700;font-size:0.73rem">✅ רשומה #15/#58 ביד ושם</div>
+<div class="ziv-sub" data-i18n="t181">ב. 1897, ביאליסטוק</div>
+<div class="ziv-sub" data-i18n="t182" style="color:#dc2626;font-size:0.7rem">🚂 פונה לקויביצ׳ב פבר׳–מרץ 1944</div>
+<div class="ziv-sub" data-i18n="t183" style="color:#15803d;font-size:0.7rem">📋 רשום כ"קומוניסט" (evacuee)</div>
+</div>
+<div class="marry-sym" style="color:#16a34a">×</div>
+<div class="ziv-node spouse">
+<div class="ziv-name" data-i18n="t175">איטה בוריסובנה</div>
+<div class="ziv-sub" data-i18n="t184">(קוזלובסקאיה)</div>
+<div class="ziv-sub" data-i18n="t185">📍 גרודנה / "ליטא"</div>
+<div class="ziv-note-sm" data-i18n="t190">סבתא-רבתא · "געגועים לליטא"</div>
+</div>
+</div>
+</div>
+
+<div class="spacer"></div>
+<div style="width:2px;height:22px;background:linear-gradient(180deg,#16a34a66,#16a34a99);margin:0 auto"></div>
+
+<!-- ─── Gen III ─── -->
+<div style="font-size:0.7rem;font-weight:700;color:#16a34a88;text-transform:uppercase;letter-spacing:0.08em;text-align:center;margin-bottom:0.4rem">דור ג׳ — ילדי אברם ואיטה · חלקם בסמרה/קויביצ׳ב, ולדימיר נולד בוויטבסק</div>
+<div class="gen" style="justify-content:center;flex-wrap:wrap;gap:0.65rem;align-items:flex-start">
+<div class="ziv-node" data-i18n="t197">
+<div class="ziv-name">אנה</div>
+<div class="ziv-sub">(שלוסברג)</div>
+</div>
+<div class="ziv-node" data-i18n="t198">
+<div class="ziv-name">רוזה</div>
+<div class="ziv-sub">(ברגר)</div>
+</div>
+<div class="ziv-node" data-i18n="t199" style="border-color:#3b82f6;background:#eff6ff">
+<div class="ziv-name" style="color:#1d4ed8">ולדימיר</div>
+<div class="ziv-sub" style="color:#1d4ed8">📍 נולד בוויטבסק</div>
+<div class="ziv-sub" style="color:#1e40af;font-weight:700">⭐ סבא של זיו</div>
+</div>
+<div class="ziv-node root" data-i18n="t176_wrap">
+<div class="ziv-name" data-i18n="t176">יבגניה (יניה)</div>
+<div class="ziv-sub" data-i18n="t186">ב. 1937 · סבתו של זיו</div>
+</div>
+</div>
+
+<div class="spacer"></div>
+<div style="width:2px;height:22px;background:linear-gradient(180deg,#16a34a66,#16a34a99);margin:0 auto"></div>
+
+<!-- ─── Gen IV ─── -->
+<div style="font-size:0.7rem;font-weight:700;color:#16a34a88;text-transform:uppercase;letter-spacing:0.08em;text-align:center;margin-bottom:0.4rem">דור ד׳ — ילדי יבגניה</div>
+<div class="gen" style="justify-content:center;flex-wrap:wrap;gap:0.65rem;align-items:flex-start">
+<div class="ziv-node" data-i18n="t200_wrap">
+<div class="ziv-name">מרינה שפירו</div>
+<div class="ziv-sub">(שכוביצקי)</div>
+</div>
+<div class="ziv-node me">
+<div class="ziv-name" data-i18n="t177">ארקדי שכוביצקי</div>
+<div class="ziv-sub" data-i18n="t187">📍 נולד בסמרה</div>
+</div>
+</div>
+
+<div class="spacer"></div>
+<div style="width:2px;height:22px;background:linear-gradient(180deg,#16a34a66,#16a34a99);margin:0 auto"></div>
+
+<!-- ─── Gen V ─── -->
+<div style="font-size:0.7rem;font-weight:700;color:#16a34a88;text-transform:uppercase;letter-spacing:0.08em;text-align:center;margin-bottom:0.4rem">דור ה׳</div>
+<div class="gen">
+<div class="ziv-node me">
+<div class="ziv-name" data-i18n="t178">⭐ זיו וובה שכוביצקי</div>
+<div class="ziv-sub" data-i18n="t188">📍 נולד בסמרה · חוקר השושלת</div>
+</div>
+</div>
+
+</div>
+<!-- CARDS ROW 3 COLUMNS -->
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+<div class="card" style="border-color:#15803d55;background:#f0fdf4">
+<div class="card-title" data-i18n="t010" style="color:#15803d">📖 סיפור שרידת אברם — השלמת הפאזל</div>
+<p data-i18n="t026" style="font-size:0.83rem;line-height:1.85">
+<b>1939:</b> הגרמנים כובשים ביאליסטוק.<br>
+<b>1941:</b> גרמניה פולשת לברה"מ — ביאליסטוק נכבשת שוב.<br>
+<b>פבר׳–מרץ 1944:</b> אברם מפונה כ<b>קומוניסט</b> ל<b>קויביצ׳ב (סמרה)</b>.<br>
+          הרשומה ביד ושם = <b>רשימת מפונים קומוניסטים</b>, לא רשימת נרצחים.<br>
+<b>26 יוני 1944:</b> ויטבסק משוחררת. <b>אוגוסט 1944:</b> בלרוס כולה משוחררת.<br>
+<b>לאחר השחרור:</b> אברם <b>חוזר לבלרוס</b> ומתיישב ב<b>וויטבסק</b> — ביאליסטוק עברה לפולין ולא ניתן לחזור שמה.<br>
+<b>⭐ ולדימיר שכוביצקי (סבא של זיו) נולד בוויטבסק</b> — הוכחה לחזרת אברם לבלרוס.<br>
+<b>1959:</b> אברם נפטר (ככל הנראה בוויטבסק או מינסק).<br><br/>
+<span style="color:#1d4ed8;font-weight:700">ויטבסק = מקום לידת ולדימיר · סמרה = ביתם של ארקדי וזיו ✅</span>
+</br></br></br></br></br></br></p>
+</div><div class="card" style="border-color:#15803d55;background:#f0fdf4">
+<div class="card-title" data-i18n="t011" style="color:#15803d">🗺 גרודנה = "ליטא" — איטה צדקה!</div>
+<p data-i18n="t027" style="font-size:0.82rem;line-height:1.8">
+          גרודנה (Hrodna) — <b>בירה שנייה של הדוכסות הגדולה של ליטא</b> (מ-14). ביהדות: <b>Litvak</b> — ישיבה מפורסמת, רבנים גדולים.<br/>
+<b>הציר:</b> ליטא ← פולין ← רוסיה ← פולין (1918–39) ← ברה"מ (1939) ← נאצים (41–44) ← ברה"מ ← <b>בלארוס מ-1991</b>.<br/>
+          כשאיטה אמרה "ליטא" — היא דיברה על <b>גרודנה הרוחנית</b>.
+        </p>
+</div><div class="card" style="border-color:#15803d55;background:#f0fdf4">
+<div class="card-title" data-i18n="t012" style="color:#15803d">🔬 צעדי מחקר — עדיפות גבוהה</div>
+<p data-i18n="t028" style="font-size:0.82rem;line-height:1.9">
+          1. <b>רשומת יד ושם #15/#58</b> — בקש דף עד מלא: מי הגיש ומתי?<br/>
+          2. ארכיוני <b>סמרה/קויביצ׳ב</b> — רישום קומוניסטים מפונים 1944<br/>
+          3. <a href="https://www.ellisisland.org" style="color:#15803d" target="_blank"><b>Ellis Island</b></a> — האח הלא ידוע של אברם (נסע ~1905/06)<br/>
+          4. <b>JRI-Poland</b> — לידות ביאליסטוק, שמואיל שכוביצקי<br/>
+          5. <b>ספר יזכור גרודנה</b> — משפחת קוזלובסקי (איטה)
+        </p>
+</div>
+</div>
+</div>
+<!-- Toggle bar -->
+<div class="ziv-toggle-bar">
+<div>
+<div class="toggle-bar-title" data-i18n="t239" style="color:#15803d">🔍 הצלבה מלאה עם רשומות יד ושם — ענף שכוביצקי</div>
+<div style="font-size:0.78rem;color:#16a34a99;margin-top:0.2rem">
+        הצג את כל הרשומות ביד ושם הקשורות לענף שכוביצקי
+      </div>
+</div>
+<button class="ziv-toggle-btn" id="ziv-xref-toggle" onclick="toggleZivXref()">
+<span class="toggle-dot" style="background:#16a34a"></span>
+<span id="ziv-xref-toggle-lbl">הצלבה: כבוי</span>
+</button>
+</div>
+<!-- Ziv cross-ref section -->
+<div class="ziv-xref-section" id="ziv-xref-section">
+<div class="tree-block">
+<div class="tree-head" style="background:linear-gradient(135deg,#15803d,#0891b2)">
+<h2 data-i18n="t218">📋 הצלבה: רשומות יד ושם ↔ ענף שכוביצקי</h2>
+<span class="loc-tag" data-i18n="t232">ביאליסטוק · מינסק · גרודנה</span>
+</div>
+<div class="tree-body">
+<div class="xref-table-wrap">
+<table class="xref-table ziv-xref-table">
+<thead>
+<tr>
+<th>#</th><th>שם ביד ושם</th><th>מקום · שנה</th><th>קשר למשפחת זיו</th><th>סטטוס</th>
+</tr>
+</thead>
+<tbody>
+<tr style="background:#dcfce7">
+<td><b>#15</b></td>
+<td>Abram Shakhovitzki<br/><span style="font-size:0.72rem;color:#15803d">אב: Samoil/Samuil</span></td>
+<td>ביאליסטוק · 1897<br/><span style="font-size:0.72rem;color:#dc2626">פונה לקויביצ׳ב פבר׳–מרץ 1944</span></td>
+<td>✅ <b>זהו אברם שכוביצקי — סב-רבא של זיו.</b> פונה לקויביצ׳ב (=סמרה!) כקומוניסט. שם נולדו ארקדי וזיו.</td>
+<td><span class="cert-high">מאושר!</span></td>
+</tr>
+<tr style="background:#dcfce7">
+<td><b>#58</b></td>
+<td>Abram Shekhovitzki<br/><span style="font-size:0.72rem;color:#15803d">(שכוביצקי בכ׳)</span></td>
+<td>ביאליסטוק · 1897</td>
+<td>✅ <b>כפילות של #15</b> — אותו אברם, שתי הגשות. שכוביצקי בכ׳ — כמו ענף זיו.</td>
+<td><span class="cert-high">מאושר!</span></td>
+</tr>
+<tr>
+<td><b>#2</b></td>
+<td>Feiga Shakowitzki</td>
+<td>מינסק · 1892</td>
+<td>ייתכן קרובת משפחה מענף מינסק — בת-דור אברם.</td>
+<td><span class="cert-med">אפשרי</span></td>
+</tr>
+<tr>
+<td><b>#8</b></td>
+<td>Gilel Schakovitzki</td>
+<td>מינסק · 1889</td>
+<td>בן-דור שמואיל שכוביצקי (דור א׳). ייתכן קרוב שנרצח.</td>
+<td><span class="cert-med">אפשרי</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="tree-note" data-i18n="t207" style="margin-top:1rem;border-right-color:#15803d;background:#f0fdf4">
+<b>📌 שרשרת ההוכחות המלאה:</b><br/>
+          יד ושם: Abram Shekhovitzki, 1897, ביאליסטוק, אב: <b>Samoil/Samuil</b> = שמואיל שכוביצקי ✅<br/>
+          רשום ב<b>רשימת קומוניסטים מפונים לקויביצ׳ב, פבר׳–מרץ 1944</b> ✅<br/>
+          קויביצ׳ב = <b>סמרה של היום</b> = <b>עיר הלידה של ארקדי וזיו</b> ✅<br/>
+          אברם חוזר לבלרוס אחרי 1944 → <b>ולדימיר (סבא של זיו) נולד בוויטבסק</b> 🆕 ✅<br/>
+          שושלת: <b>שמואיל ← אברם ← יבגניה/ולדימיר ← ארקדי ← זיו</b> ✅
+          <br/><br/>
+<b>🔗 קישורים:</b>
+<a href="https://collections.yadvashem.org/en/names?s_last_name_search_en=Shekhovitzki" style="color:#15803d" target="_blank">יד ושם — Shekhovitzki</a> ·
+          <a href="https://www.jewishgen.org/databases/HOLOCAUST/0006_YV.html" style="color:#15803d" target="_blank">JewishGen</a> ·
+          <a href="https://www.ellisisland.org" style="color:#15803d" target="_blank">Ellis Island (ברת)</a>
+</div>
+</div>
+</div>
+</div><!-- /ziv-xref-section -->
+</div><!-- /panel-ziv -->
+<!-- ══════════════ PANEL: EXTRA INSIGHTS ══════════════ -->
+<div class="panel" id="panel-extra">
+<div class="tree-head" style="background:linear-gradient(135deg,#6b7280,#9ca3af);border-radius:var(--radius);margin-bottom:1.2rem;padding:0.85rem 1.3rem">
+<h2 data-i18n="t219" style="color:#fff;font-size:1rem;font-weight:700">📎 תובנות נוספות (פחות ערכיות)</h2>
+<span class="loc-tag" data-i18n="t233" style="font-size:0.75rem">ממצאים תקפים אך בעלי עדיפות נמוכה יחסית לממצאים המרכזיים</span>
+</div>
+<div class="cards-grid">
+<div class="card" style="border-right:4px solid var(--teal)">
+<div class="card-title" data-i18n="t013">🔗 הדסה שקוביצקי ג׳ופה — הדמות המחברת</div>
+<p data-i18n="t029">
+<span class="hi">הדסה (#12)</span> מדאוגבפילס היא המגישה היחידה שתיעדה <span class="hi">4 בני משפחה אחרים</span>:<br/><br/>
+        • <b>אמה</b> — שפרה ג׳ופה (#71)<br/>
+        • <b>אחותה</b> — חנה ג׳ופה (#72)<br/>
+        • <b>קרובי ריגה</b> — שרה (#5/70) ודבורה (#9/73) שקוביצקי<br/><br/>
+        היא הגשר המתועד היחיד בין ענף דאוגבפילס לענף ריגה.<br/><br/>
+<span style="font-size:0.78rem;color:var(--text-muted)">⚠ ממצא מועיל אך אינו מוסיף מידע חדש על השושלת הישירה של זיו. ערכו — הבנת רשת הקשרים בין ענפי לטביה.</span>
+</p>
+</div>
+<div class="card" style="border-right:4px solid var(--teal)">
+<div class="card-title" data-i18n="t014">✅ 8 זוגות כפילויות — הוכרעו 13.4.2026</div>
+<p data-i18n="t030" style="font-size:0.82rem; line-height:2">
+<b style="color:#dc2626">A</b> #70 הוסר → <b>#5 נשמר</b> — שרה שקוביצקי, ריגה<br/>
+<b style="color:#dc2626">B</b> #73 הוסר → <b>#9 נשמר</b> — דבורה שקוביצקי, ריגה<br/>
+<b style="color:#7c3aed">C</b> #17 + #68 <b>מוזגו</b> — ריבה שקוביצקיה 1894<br/>
+<b style="color:#dc2626">D</b> #45 הוסר → <b>#27 נשמר</b> — ברקו שקוביצקי 1922<br/>
+<b style="color:#dc2626">E</b> #46 הוסר → <b>#28 נשמר</b> — זלמן שקוביצקי 1919<br/>
+<b style="color:#dc2626">F</b> #47 הוסר → <b>#29 נשמר</b> — יאנקל שקוביצקי 1893<br/>
+<b style="color:#d97706">G</b> #13 + #23 <b>שני אנשים שונים</b> — לובה גרינבוים<br/>
+<b style="color:#dc2626">H</b> #8159380 הוסר → <b>#8191914 נשמר</b> — שרה פרנסקי, ילדה<br/><br/>
+<span style="font-size:0.78rem;color:#16a34a;font-weight:600">✅ 5 הוסרו לארכיון · 1 מוזג · 1 שני אנשים · רשימה נקייה: ~70 רשומות</span>
+</p>
+</div>
+</div>
+</div><!-- /panel-extra -->
+<!-- ══════════════ PANEL: GRODNYI ══════════════ -->
+<div class="panel" id="panel-grodnyi">
+<!-- Header -->
+<div class="tree-block" style="margin-bottom:1.4rem">
+<div class="tree-head" style="background:linear-gradient(135deg,#92400e,#b45309)">
+<h2 data-i18n="t220">🏛 ממצאי גרודנה — ציר הקשר למשפחת שכוביצקי</h2>
+<span class="loc-tag" data-i18n="t234">גרודנה (Hrodna) · ביאליסטוק · ראדון — אזור גובי ₁</span>
+</div>
+<div class="tree-body">
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-bottom:1rem">
+<div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:0.8rem;text-align:center">
+<div style="font-size:1.6rem;font-weight:800;color:#92400e">3</div>
+<div style="font-size:0.78rem;color:#78350f">ענפים מזוהים מגרודנה</div>
+</div>
+<div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:0.8rem;text-align:center">
+<div style="font-size:1.6rem;font-weight:800;color:#92400e">~55 ק"מ</div>
+<div style="font-size:0.78rem;color:#78350f">מרחק גרודנה–ביאליסטוק</div>
+</div>
+<div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:0.8rem;text-align:center">
+<div style="font-size:1.6rem;font-weight:800;color:#92400e">1</div>
+<div style="font-size:0.78rem;color:#78350f">קישור ישיר מאושר לאברם</div>
+</div>
+</div>
+<div style="background:#fef3c7;border-right:4px solid #b45309;border-radius:0 8px 8px 0;padding:0.8rem 1rem;font-size:0.84rem;line-height:1.75;color:#78350f">
+<b>🗺 הקשר הגאוגרפי:</b> גרודנה, ביאליסטוק וראדון נמצאות כולן בתוך מחוז גרודנה ההיסטורי (Grodno Gubernia) של האימפריה הרוסית. מרחקים קצרים ביניהן (55–90 ק"מ) מצביעים על רשת משפחתית מחוברת באזור, ולא על ענפים מבודדים.
+      </div>
+</div>
+</div>
+<!-- Grodnyi Family Trees Grid -->
+<div class="kohen-layout">
+<!-- LEFT: Kozlovsky branch (Itta's family) -->
+<div class="tree-block">
+<div class="tree-head" style="background:linear-gradient(135deg,#b45309,#d97706)">
+<h2 data-i18n="t221">👩 ענף קוזלובסקי — משפחת איטה</h2>
+<span class="loc-tag" data-i18n="t235">📍 גרודנה, בלורוסיה</span>
+</div>
+<div class="tree-body">
+<div class="kohen-tree">
+<div class="kohen-gen-label" data-i18n="t170" style="color:#92400e99">דור א׳ — שורש גרודנה</div>
+<div class="kohen-node" style="background:#fef3c7;border-color:#b45309;min-width:220px">
+<div class="kohen-name" data-i18n="t144" style="color:#78350f">בוריס קוזלובסקי (?)</div>
+<div class="kohen-sub" data-i18n="t155" style="color:#b45309">📍 גרודנה · פרטים לא ידועים</div>
+<div class="kohen-note-sm" data-i18n="t161" style="color:#92400e">אבי איטה בוריסובנה ("בוריסובנה" = "בת בוריס")</div>
+</div>
+<div class="kohen-arrow" style="background:linear-gradient(180deg,#b4530966,#b4530999)"></div>
+<div class="kohen-gen-label" data-i18n="t171" style="color:#92400e99">דור ב׳ — בת גרודנה</div>
+<div class="kohen-spouse" style="justify-content:center">
+<div class="kohen-node anchor" style="background:#fde68a;border-color:#b45309;">
+<div class="kohen-name" data-i18n="t145" style="color:#78350f">איטה בוריסובנה</div>
+<div class="kohen-sub" data-i18n="t156" style="color:#b45309">(Kozlovskaya)</div>
+<div class="kohen-sub" data-i18n="t157" style="color:#78350f">📍 גרודנה → ביאליסטוק</div>
+<div class="kohen-note-sm" data-i18n="t162" style="color:#92400e">✅ מאושר — "גרודנה / ליטא" (זיכרון משפחתי)</div>
+</div>
+<div class="kohen-x" style="color:#b45309">×</div>
+<div class="kohen-node" style="background:#dcfce7;border-color:#15803d;">
+<div class="kohen-name" data-i18n="t146" style="color:#14532d">אברם שכוביצקי</div>
+<div class="kohen-sub" data-i18n="t158" style="color:#15803d">📍 ביאליסטוק · ב. 1897</div>
+<div class="kohen-note-sm" data-i18n="t163" style="color:#15803d">✅ #15/#58 ביד ושם</div>
+</div>
+</div>
+<div class="kohen-arrow" style="background:linear-gradient(180deg,#b4530966,#15803d99)"></div>
+<div class="kohen-gen-label" data-i18n="t172" style="color:#92400e99">דור ג׳ — ילדים (ביאליסטוק/קויביצ׳ב)</div>
+<div style="display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:center">
+<div style="background:#f0fdf4;border:2px solid #16a34a44;border-radius:8px;padding:0.4rem 0.7rem;font-size:0.78rem;text-align:center;color:#14532d">אנה (שלוסברג)</div>
+<div style="background:#f0fdf4;border:2px solid #16a34a44;border-radius:8px;padding:0.4rem 0.7rem;font-size:0.78rem;text-align:center;color:#14532d">רוזה (ברגר)</div>
+<div style="background:#eff6ff;border:2px solid #3b82f6;border-radius:8px;padding:0.4rem 0.7rem;font-size:0.78rem;text-align:center;color:#1e3a8a;font-weight:700">ולדימיר — נולד בוויטבסק ⭐ סבא</div>
+<div style="background:#dcfce7;border:2px solid #15803d;border-radius:8px;padding:0.4rem 0.7rem;font-size:0.78rem;text-align:center;color:#14532d;font-weight:700">יבגניה — סבתו של זיו ⭐</div>
+</div>
+</div>
+<div class="tree-note" data-i18n="t208" style="margin-top:0.9rem;border-right-color:#b45309;background:#fef3c7">
+<b>🔍 ממצא מרכזי:</b> "בוריסובנה" — פטרונים רוסי שמשמעותו "בת בוריס". זה מאשר שאביה של איטה קרא שמו בוריס קוזלובסקי. משפחת קוזלובסקי מגרודנה — יש לבדוק בארכיון NHABG (National Historical Archives of Belarus, Grodno Branch) ובספר יזכור גרודנה.
+        </div>
+</div>
+</div>
+<!-- RIGHT: Bialystok-Grodno connection -->
+<div class="tree-block">
+<div class="tree-head" style="background:linear-gradient(135deg,#7c3aed,#b45309)">
+<h2 data-i18n="t222">🗺 הציר הגאוגרפי: גרודנה ← ביאליסטוק</h2>
+<span class="loc-tag" data-i18n="t236">מרחק 55 ק"מ · אותו מחוז</span>
+</div>
+<div class="tree-body">
+<div style="position:relative;background:#fef3c7;border-radius:8px;padding:1rem;margin-bottom:1rem">
+<div style="font-size:0.82rem;line-height:2;color:#78350f">
+<b style="color:#92400e">📍 גרודנה (Hrodna)</b> — עיר הולדת איטה קוזלובסקי. בירה שנייה של הדוכסות הגדולה של ליטא. הגטו של גרודנה — 25,000 יהודים נרצחו 1942–1943.<br/>
+<b style="color:#92400e">📍 ביאליסטוק (Białystok)</b> — עיר הולדת אברם שכוביצקי (1897). בירת המחוז. גטו ביאליסטוק — 50,000 יהודים נרצחו 1943.<br/>
+<b style="color:#92400e">📍 ראדון (Radun)</b> — מרכז הענף הגדול ביותר ברשומות. ~90 ק"מ מגרודנה. 23 רשומות ביד ושם.
+          </div>
+</div>
+<!-- Connection table: Grodnyi to records -->
+<div class="xref-table-wrap">
+<table class="xref-table" style="font-size:0.81rem">
+<thead>
+<tr>
+<th>אדם/ענף</th><th>קשר לגרודנה</th><th>קשר לאברם</th><th>סטטוס</th>
+</tr>
+</thead>
+<tbody>
+<tr style="background:#fef3c7">
+<td><b>איטה קוזלובסקי</b><br/><span style="font-size:0.7rem;color:#b45309">סבתא-רבתא של זיו</span></td>
+<td>✅ נולדה בגרודנה (זיכרון משפחתי "ליטא")</td>
+<td>✅ <b>אשתו</b> של אברם שכוביצקי</td>
+<td><span class="cert-high">מאושר</span></td>
+</tr>
+<tr>
+<td><b>שמואיל שכוביצקי</b><br/><span style="font-size:0.7rem;color:#b45309">סב-רבא של זיו</span></td>
+<td>⚠ ביאליסטוק — גובלת עם גרודנה. ייתכן שנדד מגרודנה לביאליסטוק.</td>
+<td>✅ <b>אביו</b> של אברם</td>
+<td><span class="cert-med">לאמת</span></td>
+</tr>
+<tr>
+<td><b>יאנקל שקוביצקי (#29/47)</b><br/><span style="font-size:0.7rem;color:#b45309">ראדון, ב. 1893</span></td>
+<td>ראדון — 90 ק"מ מגרודנה, אותו מחוז</td>
+<td>⚠ בן-דור אברם (1897). ייתכן דוד או בן-דוד רחוק.</td>
+<td><span class="cert-low">לבדיקה</span></td>
+</tr>
+<tr>
+<td><b>ענף ביאליסטוק (#15/#58)</b><br/><span style="font-size:0.7rem;color:#b45309">אברם + כפילות</span></td>
+<td>ביאליסטוק — 55 ק"מ מגרודנה</td>
+<td>✅ <b>אברם עצמו</b></td>
+<td><span class="cert-high">מאושר</span></td>
+</tr>
+<tr>
+<td><b>ענף הכהנים</b><br/><span style="font-size:0.7rem;color:#7c3aed">יוסף זאקס (#75), קובנה</span></td>
+<td>ראש ישיבת קובנה — ציר "ליטא". גרודנה ↔ קובנה — שניהם "ליטא הרוחנית"</td>
+<td>⚠ שינה שקוביצקי נישאה לזאקס — ייתכן קרובת אברם.</td>
+<td><span class="cert-low">לבדיקה</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div><!-- /kohen-layout -->
+<!-- Grodnyi Yad Vashem records found -->
+<div class="tree-block">
+<div class="tree-head" style="background:linear-gradient(135deg,#b45309,#78350f)">
+<h2 data-i18n="t223">📋 רשומות גרודנה — ניתוח וקשרים</h2>
+<span class="loc-tag" data-i18n="t237">מבוסס על יד ושם + מקורות היסטוריים</span>
+</div>
+<div class="tree-body">
+<div class="cards-grid" style="margin-bottom:1rem">
+<div class="card" style="background:#fef3c7;border-color:#b45309">
+<div class="card-title" data-i18n="t015" style="color:#92400e">🏘 גרודנה — הקהילה היהודית</div>
+<p data-i18n="t031" style="font-size:0.82rem;line-height:1.85">
+            לפני 1941: <b>~25,000 יהודים</b> (37% מהאוכלוסייה).<br/>
+            גרודנה בירת <b>ישיבות וחינוך יהודי</b> — "שערי תורה".<br/>
+            הגרמנים הקימו <b>שני גטאות</b> (א׳ וב׳).<br/>
+<b>נובמבר 1942:</b> גירוש ראשון לטרבלינקה.<br/>
+<b>ינואר–מרץ 1943:</b> חיסול שני הגטאות.<br/>
+<b>שורדים:</b> מעטים — בעיקר אלה שנסו ליערות.
+          </p>
+</div>
+<div class="card" style="background:#fef3c7;border-color:#b45309">
+<div class="card-title" data-i18n="t016" style="color:#92400e">🔍 ממצאי יד ושם — גרודנה + שקוביצקי</div>
+<p data-i18n="t032" style="font-size:0.82rem;line-height:1.85">
+<b>חיפוש ישיר:</b> אין רשומות שקוביצקי/שכוביצקי ב<b>גרודנה העיר</b> עצמה ביד ושם.<br/>
+<b>פרשנות:</b> ייתכן שמשפחת שכוביצקי עברה מגרודנה לביאליסטוק לפני המלחמה (כמו אברם שנולד בביאליסטוק 1897).<br/>
+<b>מחוז גרודנה:</b> רשומות רבות מראדון (23!), ביאליסטוק (2) — כולן במחוז גרודנה.<br/>
+<b>משפחת קוזלובסקי</b> (איטה) — לא נמצאו רשומות יד ושם. ייתכן שנרצחו ולא תועדו, או ניצלו.
+          </p>
+</div>
+<div class="card" style="background:#fef3c7;border-color:#b45309">
+<div class="card-title" data-i18n="t017" style="color:#92400e">🧩 קשר לענף הכהנים</div>
+<p data-i18n="t033" style="font-size:0.82rem;line-height:1.85">
+<b>שינה/פייגה שקוביצקי</b> → נישאה ל<b>יוסף זאקס (#75)</b>, ראש ישיבת קובנה.<br/>
+<b>ציר ליטאי:</b> גרודנה ↔ קובנה — שניהם מרכזי תורה "ליטאיים".<br/>
+<b>שאלה פתוחה:</b> האם שינה שקוביצקי קשורה לאברם? אם כן — יוסף זאקס הוא קרוב משפחה של משפחת זיו!<br/>
+<b>ציר הכהנים ↔ גרודנה:</b> ישיבת "שערי תורה" בגרודנה הייתה ידועה — ייתכן קשר בין ישיבת קובנה לישיבת גרודנה.
+          </p>
+</div>
+</div>
+<!-- Full connection analysis -->
+<div class="tree-note" data-i18n="t209" style="margin-top:0.9rem;border-right-color:#b45309;background:#fef3c7;font-size:0.84rem;line-height:1.95">
+<b style="color:#92400e">🔗 סיכום קשרים: גרודנה ↔ שאר הרשומות</b><br/><br/>
+<b>1. ביאליסטוק (#15/#58) — קשר ישיר ומאושר:</b> אברם שכוביצקי נולד בביאליסטוק 1897. ביאליסטוק = בירת מחוז גרודנה. אביו שמואיל ייתכן שהיה מגרודנה ועבר לביאליסטוק.<br/>
+<b>2. גרודנה → איטה קוזלובסקי:</b> אשתו של אברם באה מגרודנה — עדות לכך שמשפחת שכוביצקי הייתה קשורה לגרודנה גם דרך נישואין.<br/>
+<b>3. ראדון (#11–#57) — ענף אחות/בן-דוד?</b> ראדון נמצאת 90 ק"מ מגרודנה. יאנקל שקוביצקי (1893, ראדון) — בן-דור אברם. ייתכן שהם בני דודים, שתי ענפים של אותה משפחה ממחוז גרודנה.<br/>
+<b>4. ענף הכהנים (קובנה):</b> שינה שקוביצקי + יוסף זאקס = קשר בין ענף "ליטאי" לענף גרודנה. גרודנה וקובנה — שניהם מרכזי ישיבות "ליטאיים".
+      </div>
+<!-- Links -->
+<div style="margin-top:1rem;padding:0.8rem 1rem;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;font-size:0.82rem">
+<b style="color:#92400e">🌐 קישורים לחקירת ענף גרודנה:</b><br/>
+<a href="https://collections.yadvashem.org/en/untold-stories/community/14622337-Grodno" style="color:#b45309" target="_blank">יד ושם — קהילת גרודנה</a> ·
+        <a href="https://www.geni.com/projects/Jewish-Families-from-Hrodna-Grodno-Belarus/26227" style="color:#b45309" target="_blank">Geni — משפחות יהודיות גרודנה</a> ·
+        <a href="https://www.litvaksig.org/information-and-tools/archives-and-repositories/nhabgrodno" style="color:#b45309" target="_blank">ארכיון NHABG (גרודנה)</a> ·
+        <a href="https://www.jewishgen.org/Communities/jgcd.php?get=y&amp;prov1900=Grodno" style="color:#b45309" target="_blank">JewishGen — קהילות מחוז גרודנה</a>
+</div>
+</div>
+</div>
+</div><!-- /panel-grodnyi -->
+<!-- ══════════════ JAVASCRIPT ══════════════ -->
+<script>
+const connections = [
+  {a:"#12 הדסה שקוביצקי ג׳ופה", rel:"בת של",           b:"#71 שפרה ג׳ופה (née Klaim)",          src:"עדות יד ושם"},
+  {a:"#72 חנה ג׳ופה",            rel:"בת של",           b:"#71 שפרה + קלמן ג׳ופה",               src:"עדות יד ושם"},
+  {a:"#12 הדסה",                  rel:"אחות של",         b:"#72 חנה ג׳ופה",                        src:"עדות יד ושם"},
+  {a:"#9/#73 דבורה שקוביצקי",   rel:"בת של",           b:"#5/#70 שרה (Levin) + משה שקוביצקי",   src:"Item ID + עדות"},
+  {a:"#12 הדסה",                  rel:"הגישה עדות עבור", b:"#5/#70 שרה + #9/#73 דבורה (ריגה)",    src:"שדה מגיש"},
+  {a:"#25 חיה שקוביצקי",         rel:"נישאה ל",         b:"#76 קדיש פרנסקיס",                     src:"שם נעורים"},
+  {a:"#74 שרה פרנסקי (גיל 5)",  rel:"בת של",           b:"#76 קדיש + #25 חיה שקוביצקי",          src:"עדות"},
+  {a:"#75 יוסף זאקס",            rel:"נשוי ל",          b:"שינה/פייגה שקוביצקי",                  src:"עדות יד ושם"},
+  {a:"#5 ↔ #70",                  rel:"כפול מאושר",      b:"שרה שקוביצקי, ריגה",                   src:"Item ID זהה"},
+  {a:"#9 ↔ #73",                  rel:"כפול מאושר",      b:"דבורה שקוביצקי, ריגה",                 src:"Item ID זהה"},
+  {a:"#29/#47 יאנקל + #54 בלומה",rel:"ראש משפחה סביר", b:"ילדים 1919–1937 (ראדון)",               src:"שנות לידה + מקום"},
+];
+
+const birthData = [
+  {y:"1879",n:1},{y:"1888",n:2},{y:"1889",n:3},{y:"1892",n:1},{y:"1893",n:2},
+  {y:"1894",n:1},{y:"1897",n:3},{y:"1898",n:2},{y:"1899",n:1},{y:"1900",n:2},
+  {y:"1904",n:2},{y:"1908",n:2},{y:"1910",n:3},{y:"1912",n:2},{y:"1914",n:2},
+  {y:"1916",n:2},{y:"1918",n:1},{y:"1919",n:2},{y:"1920",n:1},{y:"1921",n:2},
+  {y:"1922",n:3},{y:"1923",n:1},{y:"1926",n:2},{y:"1928",n:1},{y:"1929",n:2},
+  {y:"1930",n:1},{y:"1932",n:1},{y:"1935",n:1},{y:"1937",n:1},
+];
+
+const geoData = [
+  {name:'מריאמפולה (Marijampolė)', country:'LT', lat:54.559, lng:23.348, people:[
+    {id:1,name:'Leib Arie Sakovickis',birth:1910,fate:'נרצח'}]},
+  {name:'וילקוביסקי (Vilkaviškis)', country:'LT', lat:54.651, lng:23.034, people:[
+    {id:3,name:'Ickis Sakovickis',birth:1918,fate:'נרצח'}]},
+  {name:'נייסטאט (Naujoji Akmenė)', country:'LT', lat:56.318, lng:22.902, people:[
+    {id:4,name:'Pasha Shakovichki',birth:1889,fate:'נרצחה'},
+    {id:10,name:'Pesl Peshel Sakovickiene',birth:null,fate:'נרצחה'},
+    {id:25,name:'Chaja Prenskienė (née Shakovitzki)',birth:1912,fate:'נרצחה'},
+    {id:74,name:'⚡ Sara Prenskis — גיל 5',birth:null,fate:'נרצחה'},
+    {id:76,name:'Kadis Prenskis',birth:1912,fate:'נרצח'}]},
+  {name:'קאונס (Kaunas)', country:'LT', lat:54.898, lng:23.904, people:[
+    {id:59,name:'Rachilė Šakovickienė',birth:1898,fate:'נרצחה'},
+    {id:75,name:'Josef Chaim Zaks (ראש ישיבה)',birth:1879,fate:'נרצח'}]},
+  {name:'יאניץ (Jonava)', country:'LT', lat:55.073, lng:24.285, people:[
+    {id:69,name:'Eyga Shakovitzkaya',birth:1921,fate:'נרצחה'}]},
+  {name:'ריגה (Riga)', country:'LV', lat:56.950, lng:24.105, people:[
+    {id:5,name:'Sara Shakovitzky (née Levin) ⚠#70',birth:null,fate:'נרצחה'},
+    {id:9,name:'Dvora Shakovitzky ⚠#73',birth:1914,fate:'נרצחה'},
+    {id:61,name:'Mirjam Schakowitzky (née Baran)',birth:1910,fate:'נרצחה'},
+    {id:62,name:'Sara Esther Schakowitzky (née Lewin)',birth:1888,fate:'נרצחה'},
+    {id:63,name:'Dora Schakowitzky',birth:1916,fate:'נרצחה'},
+    {id:70,name:'Sara Shakovitzky ⚠כפול #5',birth:null,fate:'נרצחה'},
+    {id:73,name:'Dvora Shakovitzky ⚠כפול #9',birth:1914,fate:'נרצחה'}]},
+  {name:'דאוגבפילס (Daugavpils)', country:'LV', lat:55.875, lng:26.536, people:[
+    {id:12,name:'Hadasa Shakovitzki Joffe',birth:null,fate:'לא ידוע'},
+    {id:71,name:'Shifra Joffe (née Klaim)',birth:null,fate:'נרצחה'},
+    {id:72,name:'Khana Joffe',birth:null,fate:'נרצחה'}]},
+  {name:'לטביה (כללי)', country:'LV', lat:56.900, lng:24.500, people:[
+    {id:60,name:'Īzaks Šakovickis',birth:1910,fate:'נרצח'},
+    {id:64,name:'Sāra Šakovicka',birth:1888,fate:'נרצחה'},
+    {id:65,name:'Zāmuels Šakovickis',birth:1904,fate:'נרצח'},
+    {id:66,name:'Zālamans Šakovickis',birth:1904,fate:'נרצח'},
+    {id:67,name:'Mirjama Šakovicka',birth:1910,fate:'נרצחה'}]},
+  {name:'וילנה (Vilna/Vilnius)', country:'PL', lat:54.687, lng:25.280, people:[
+    {id:6,name:'Aisik Shkovizki ⚠#38',birth:1900,fate:'נרצח'},
+    {id:7,name:'Rahel Shakovizki (née Blekher)',birth:1899,fate:'נרצחה'},
+    {id:13,name:'Luba Shakovitzki Grinbom ⚠?#23',birth:null,fate:'לא ידוע'},
+    {id:24,name:'Etel Itel Shakovitzki Kneter Kanter',birth:1916,fate:'נרצחה'},
+    {id:38,name:'Aisik Shkovizki ⚠כפול #6',birth:1900,fate:'נרצח'}]},
+  {name:'ביאליסטוק (Białystok)', country:'PL', lat:53.133, lng:23.169, people:[
+    {id:15,name:'Abram Shakhovitzki',birth:1897,fate:'נרצח'},
+    {id:58,name:'Abram Shekhovitzki',birth:1897,fate:'נרצח'}]},
+  {name:'ראדון (Radun)', country:'BY', lat:53.471, lng:24.241, people:[
+    {id:11,name:'Lyubov Shakovitzkaya Dobychina',birth:null,fate:'נרצחה'},
+    {id:16,name:'Lyuba Shakovitzkaya',birth:1922,fate:'נרצחה'},
+    {id:17,name:'Riva Shakovitzkaya ⚠#68',birth:1894,fate:'נרצחה'},
+    {id:26,name:'Meer Shakovitzki',birth:null,fate:'נרצח'},
+    {id:27,name:'Berko Shakovitzki ⚠#45',birth:1922,fate:'נרצח'},
+    {id:28,name:'Zalmon Shakovitzki ⚠#46',birth:1919,fate:'נרצח'},
+    {id:29,name:'Yankel Shakovitzki ⚠#47',birth:1893,fate:'נרצח'},
+    {id:30,name:'Elka Shakovitzki',birth:1928,fate:'נרצחה'},
+    {id:31,name:'Nakhama Shakovitzki',birth:1926,fate:'נרצחה'},
+    {id:32,name:'Fruma Shakovitzki',birth:1921,fate:'נרצחה'},
+    {id:33,name:'Blyuma Shakovitzki',birth:1908,fate:'נרצחה'},
+    {id:34,name:'Meyor Shakovitzki',birth:1908,fate:'נרצח'},
+    {id:35,name:'⚡ Rokha Shakovitzki',birth:1937,fate:'נרצחה'},
+    {id:36,name:'Estera Shakovitzki',birth:1930,fate:'נרצחה'},
+    {id:37,name:'Naum Shakovitzki',birth:1929,fate:'נרצח'},
+    {id:39,name:'Nochim Shakovitzki',birth:1929,fate:'נרצח'},
+    {id:40,name:'Meer Shakovitzki',birth:1897,fate:'נרצח'},
+    {id:52,name:'Elya Shakovitzkaya',birth:1926,fate:'נרצחה'},
+    {id:53,name:'Ester Shakovitzkaya',birth:1932,fate:'נרצחה'},
+    {id:54,name:'Bluma Shakovitzkaya (née Kaplan)',birth:1898,fate:'נרצחה'},
+    {id:55,name:'Fruma Shakovitzkaya',birth:1920,fate:'נרצחה'},
+    {id:56,name:'Nakhama Shakovitzkaya',birth:1923,fate:'נרצחה'},
+    {id:57,name:'Rakhil Shakovitzkaya',birth:1935,fate:'נרצחה'},
+    {id:68,name:'Riva Shakovitzkaya ⚠כפול #17',birth:1894,fate:'נרצחה'}]},
+  {name:'מינסק (Minsk)', country:'BY', lat:53.901, lng:27.559, people:[
+    {id:2,name:'Feiga Shakowitzki',birth:1892,fate:'נרצחה'},
+    {id:8,name:'Gilel Schakovitzki',birth:1889,fate:'נרצח'}]},
+  {name:'ויטבסק (Vitebsk)', country:'BY', lat:55.190, lng:30.202, people:[
+    {id:'V1',name:'ולדימיר שכוביצקי — סבא של זיו',birth:null,fate:'נולד בוויטבסק (אביו אברם חזר מקויביצ׳ב לאחר 1944)'}]},
+  {name:'גרודנה (Hrodna/Grodno)', country:'GR', lat:53.669, lng:23.826, people:[
+    {id:'G1',name:'איטה קוזלובסקי (née) — סבתא-רבתא של זיו',birth:null,fate:'לא ידוע'},
+    {id:'G2',name:'בוריס קוזלובסקי — אביה של איטה (סבא-רבא)',birth:null,fate:'לא ידוע'},
+    {id:'G3',name:'ענף קוזלובסקי — קרובי משפחה',birth:null,fate:'ייתכן נרצחו 1942–43'}]},
+  {name:'בלורוסיה (כללי)', country:'BY', lat:53.700, lng:28.200, people:[
+    {id:18,name:'Rakhelya Shokovitzkaya',birth:null,fate:'נרצחה'},
+    {id:19,name:'Estera Shokovitzkaya',birth:null,fate:'נרצחה'},
+    {id:20,name:'Nokhim Shokovitzki',birth:null,fate:'נרצח'},
+    {id:21,name:'Elya Shokovitzki',birth:null,fate:'נרצח'},
+    {id:22,name:'Nekhama Shokovitzkaya',birth:null,fate:'נרצחה'},
+    {id:48,name:'Fruma Shokovitzkaya',birth:null,fate:'נרצחה'},
+    {id:49,name:'Blyuma Shokovitzkaya',birth:null,fate:'נרצחה'},
+    {id:50,name:'Meyer Shokovitzki',birth:null,fate:'נרצח'}]},
+];
+
+const countryColors = {LT:'#0891b2', LV:'#6366f1', PL:'#f59e0b', BY:'#3b82f6', GR:'#b45309'};
+
+// ── Tab switching ──────────────────────
+let mapInit = false;
+function showTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.remove('active');
+    b.style.borderBottomColor = '';
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`[onclick="showTab('${name}')"]`).classList.add('active');
+  document.getElementById(`panel-${name}`).classList.add('active');
+  if (name === 'map' && !mapInit) { initMap(); mapInit = true; }
+  // Style special tabs when active
+  if (name === 'kohen') {
+    document.getElementById('tab-kohen').style.borderBottomColor = '#7c3aed';
+    document.getElementById('tab-kohen').style.color = '#7c3aed';
+  }
+  if (name === 'ziv') {
+    document.getElementById('tab-ziv').style.borderBottomColor = '#15803d';
+    document.getElementById('tab-ziv').style.color = '#15803d';
+  }
+  if (name === 'grodnyi') {
+    document.getElementById('tab-grodnyi').style.borderBottomColor = '#b45309';
+    document.getElementById('tab-grodnyi').style.color = '#b45309';
+  }
+  if (name === 'extra') {
+    document.getElementById('tab-extra').style.borderBottomColor = '#6b7280';
+    document.getElementById('tab-extra').style.color = '#6b7280';
+  }
+}
+
+// ── Ziv family cross-reference toggle ──────────────────────
+let zivXrefOn = false;
+function toggleZivXref() {
+  zivXrefOn = !zivXrefOn;
+  const btn = document.getElementById('ziv-xref-toggle');
+  const lbl = document.getElementById('ziv-xref-toggle-lbl');
+  const sec = document.getElementById('ziv-xref-section');
+  if (zivXrefOn) {
+    btn.classList.add('on');
+    lbl.textContent = 'הצלבה: פעיל';
+    sec.classList.add('visible');
+  } else {
+    btn.classList.remove('on');
+    lbl.textContent = 'הצלבה: כבוי';
+    sec.classList.remove('visible');
+  }
+}
+
+// ── Cross-reference toggle ──────────────────────
+let xrefOn = false;
+function toggleXref() {
+  xrefOn = !xrefOn;
+  const btn = document.getElementById('xref-toggle');
+  const lbl = document.getElementById('xref-toggle-lbl');
+  const sec = document.getElementById('xref-section');
+  if (xrefOn) {
+    btn.classList.add('on');
+    lbl.textContent = 'הצלבה: פעיל';
+    sec.classList.add('visible');
+    document.body.classList.add('xref-active');
+  } else {
+    btn.classList.remove('on');
+    lbl.textContent = 'הצלבה: כבוי';
+    sec.classList.remove('visible');
+    document.body.classList.remove('xref-active');
+  }
+}
+
+// ── Birth chart ────────────────────────
+function buildBirthChart() {
+  const el = document.getElementById('birth-chart');
+  const maxN = Math.max(...birthData.map(d => d.n));
+  birthData.forEach(d => {
+    const h = Math.max(4, Math.round((d.n / maxN) * 110));
+    const wrap = document.createElement('div');
+    wrap.className = 'bcol-wrap';
+    wrap.innerHTML =
+      `<div class="birth-chart-count">${d.n}</div>` +
+      `<div class="bcol" style="height:${h}px" title="${d.y}: ${d.n} אנשים"></div>` +
+      `<div class="bcol-lbl">${d.y}</div>`;
+    el.appendChild(wrap);
+  });
+}
+
+// ── Connections table ──────────────────
+function buildConnTable() {
+  const tb = document.getElementById('conn-tbody');
+  connections.forEach((c, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${c.a}</td><td class="rel-cell">${c.rel}</td><td>${c.b}</td><td class="src-cell">${c.src}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+// ── Leaflet map ────────────────────────
+function initMap() {
+  const mapEl = document.getElementById('map');
+  if (typeof L === 'undefined') {
+    mapEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:1rem;color:var(--text-muted);font-size:0.9rem"><div style="font-size:2rem">🗺</div><div>⚠ לא ניתן לטעון את המפה. ודא חיבור לאינטרנט ורענן.</div></div>';
+    return;
+  }
+  // Allow panel to render before initializing
+  setTimeout(() => {
+  const map = L.map('map', {center:[54.8,24.8], zoom:6});
+
+  // CartoDB Voyager — bright, colourful, fully visible
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    attribution:'© OpenStreetMap contributors © CARTO',
+    subdomains:'abcd', maxZoom:19
+  }).addTo(map);
+
+  geoData.forEach(loc => {
+    const cnt = loc.people.length;
+    const col = countryColors[loc.country] || '#888';
+    const r = Math.min(42, Math.max(11, 8 + cnt * 3.2));
+
+    const circle = L.circleMarker([loc.lat, loc.lng], {
+      radius: r, fillColor: col,
+      color:'#fff', weight:2.5,
+      opacity:1, fillOpacity:0.82,
+    }).addTo(map);
+
+    if (cnt > 1) {
+      L.marker([loc.lat, loc.lng], {
+        interactive: false,
+        icon: L.divIcon({
+          className:'',
+          html:`<div style="color:#fff;font-weight:800;font-size:${cnt>9?'10':'12'}px;text-align:center;width:${r*2}px;height:${r*2}px;line-height:${r*2}px;margin-left:-${r}px;margin-top:-${r}px;text-shadow:0 0 4px rgba(0,0,0,0.7)">${cnt}</div>`,
+          iconSize:[r*2,r*2], iconAnchor:[r,r]
+        })
+      }).addTo(map);
+    }
+
+    let html = `<div class="popup-place">${loc.name}</div><div class="popup-cnt">${cnt} אנשים</div><ul class="popup-list">`;
+    loc.people.forEach(p => {
+      const cls = p.fate && p.fate.includes('נרצח') ? 'pname-murdered' : 'pname-unknown';
+      html += `<li class="${cls}">#${p.id} ${p.name}${p.birth?' ('+p.birth+')':''}</li>`;
+    });
+    html += '</ul>';
+    circle.bindPopup(html, {maxWidth:280, maxHeight:320});
+  });
+  map.invalidateSize();
+  }, 80);
+}
+
+// ── Full Offline Bilingual Translation ─────────────────
+const HE = {
+  "t252": "✡ משפחת שקוביצקי — מחקר קשרים",
+  "t253": "ניתוח 79 רשומות (76 יד ושם + 3 שנוספו) · קשרים משפחתיים, גאוגרפיים ותרבותיים",
+  "t245": "💡 תובנות מרכזיות",
+  "t246": "🌳 עצי משפחה",
+  "t247": "🗺 מפה גאוגרפית",
+  "t248": "🕍 הענף של המגיד ממינסק",
+  "t249": "🏠 ענף זיו — שכוביצקי",
+  "t250": "🏛 ממצאי גרודנה",
+  "t251": "📎 תובנות נוספות",
+  "t000": "📍 פיזור גאוגרפי לפי מדינה",
+  "t240": "ליטא (נייסטאט, קובנה…)",
+  "t241": "לטביה (ריגה, דאוגבפילס)",
+  "t242": "פולין (וילנה, ביאליסטוק)",
+  "t243": "בלורוסיה (ראדון, מינסק)",
+  "t244": "גרודנה (קוזלובסקי, ציר)",
+  "t001": "👨‍👩‍👧 קבוצת ראדון — המשפחה הגדולה ביותר",
+  "t018": "<span class=\"hi\">20+ רשומות</span> מראדון (Radun), שנות לידה <span class=\"hi\">1893–1937</span> — פרוסה של 44 שנה = לפחות <b>2–3 דורות</b>.<br/><br/>\n        יאנקל שקוביצקי (1893) ובלומה נ. קפלן (1898) — ראש המשפחה הסביר, עם 10+ ילדים.<br/><br/>\n<span class=\"hi2\">כפילות כפולה</span>: חלק נרשמו גם כ\"ראדון, פולין\" וגם כ\"בלורוסיה\" — אותו מקום, שני עדים.",
+  "t002": "💍 נשים ששינו שם לאחר נישואין",
+  "t019": "<span class=\"hi\">חיה שקוביצקי (#25)</span> → נישאה לקדיש פרנסקיס (#76). בתם שרה (#74), <b>גיל 5</b>, נרצחה.<br/><br/>\n<span class=\"hi\">שינה/פייגה שקוביצקי</span> → נישאה ליוסף זאקס (#75), ראש ישיבה בקובנה.<br/><br/>\n<span class=\"hi\">שרה לוין (#5/70)</span> → נישאה למשה שקוביצקי (ריגה).<br/><br/>\n<span class=\"hi\">רחל דרוסקוביציוטה (#59)</span> → נרשמה כ\"שאקוביצקינה\" (קאונס).",
+  "t003": "📅 מגמת לידות לפי שנה",
+  "t020": "שיא ראשון: 1889–1900 (דור ההורים) · שיא שני: 1919–1935 (דור הילדים).<br/>\n        הצעיר/ה ביותר: רוחל שקוביצקי, <b>נולדה 1937</b> (#35).",
+  "t004": "📋 טבלת קשרים מתועדים בין רשומות",
+  "t210": "🔭 המלצות להמשך המחקר",
+  "t224": "סדר עדיפויות: גבוה → בינוני → נמוך",
+  "t005": "🔴 עדיפות גבוהה — קצוות פתוחים",
+  "t021": "<b>1. שמואיל שכוביצקי (האב)</b> — חסרה רשומת יד ושם מלאה. לבדוק: JRI-Poland, לידות ביאליסטוק–גרודנה 1860–1880. האם נרצח? האם מת לפני המלחמה?<br/><br/>\n<b>2. אח לא ידוע של אברם שכוביצקי</b> — נסע לאמריקה ~1905/06 (שמו לא ידוע). בדוק <a href=\"https://www.ellisisland.org\" style=\"color:#0891b2\" target=\"_blank\">Ellis Island</a> בחיפוש \"Shakhovitzky / Shekhovitzky\" בשנים 1905–1915. ייתכן צאצאים בארה\"ב.<br/><br/>\n<b>3. איטה קוזלובסקי (סבתא-רבתא)</b> — משפחתה בגרודנה. לבדוק ספר יזכור גרודנה וארכיון NHABG (National Historical Archives Belarus, Grodno) לשם Kozlovsky.<br/><br/>\n<b>4. רשומה #15/#58 — דף העד המלא</b> — מי הגיש? מתי? פרטים אלה יכולים לחשוף קרוב משפחה ששרד.",
+  "t006": "🟡 עדיפות בינונית — קשרים לאמת",
+  "t022": "<b>5. ענף ראדון ↔ ביאליסטוק</b> — יאנקל (#29/47) מראדון, שנת לידה 1893, כמו אברם. האם קרובים? ראדון וביאליסטוק — 90 ק\"מ בלבד. בדוק JRI-Poland לשם שקוביצקי בראדון לפני 1900.<br/><br/>\n<b>6. ענף הכהנים ↔ שקוביצקי</b> — הקשר בין Josef Zaks (#75) לשינה שקוביצקי וייחוס הכהונה. בדוק ארכיוני קובנה (Kaunas) לנישואין.<br/><br/>\n<b>7. רשומות #60–#67 (לטביה כללי)</b> — Īzaks, Zāmuels, Zālamans, Mirjama — ייתכן ענף נוסף בלטביה שלא הוצלב. האם קשורים לריגה או לדאוגבפילס?<br/><br/>\n<b>8. רשומות #18–#22 ו-#48–#50 (בלורוסיה כללי)</b> — ה\"שוקוביצקי\" ללא מיקום ספציפי. ייתכן מראדון, גרודנה, או סלונים.",
+  "t007": "⚪ עדיפות נמוכה — השלמות",
+  "t023": "<b>9. ארכיוני סמרה/קויביצ׳ב</b> — רישום קומוניסטים מפונים 1944. אישור נוסף לסיפור אברם.<br/><br/>\n<b>10. רחל דרוסקוביציוטה (#59, קאונס)</b> — נרשמה כ\"שאקוביצקינה\". האם שם הנעורים \"דרוסקוביץ\" קשור לאזור? בדוק ממשפחת שקוביצקי דרך נישואין.<br/><br/>\n<b>11. לובה גרינבוים (#13↔#23, וילנה)</b> — כפילות חשודה. האם אותה אישה? בדוק Item ID ביד ושם לאמת.<br/><br/>\n<b>12. מרים שקוביצקי (#61, ריגה, née Baran)</b> — השם Baran — יהודי לטבי נפוץ. ייתכן קשר לענף ריגה דרך נישואין. בדוק ארכיוני ריגה.",
+  "t008": "🌐 מסדי נתונים לבדיקה",
+  "t024": "<a href=\"https://collections.yadvashem.org/en/names\" style=\"color:#0891b2\" target=\"_blank\"><b>יד ושם — מסד שמות</b></a> — חיפוש ידני לווריאציות: Shakovitzky / Shekhovitzky / Shukovitzky<br/>\n<a href=\"https://www.jewishgen.org/databases\" style=\"color:#0891b2\" target=\"_blank\"><b>JRI-Poland / JewishGen</b></a> — רשומות לידה, נישואין, פטירה, ביאליסטוק–גרודנה<br/>\n<a href=\"https://www.ellisisland.org\" style=\"color:#0891b2\" target=\"_blank\"><b>Ellis Island</b></a> — ברת שכוביצקי, ~1905–1915<br/>\n<a href=\"https://www.familysearch.org\" style=\"color:#0891b2\" target=\"_blank\"><b>FamilySearch</b></a> — מיקרופישים ביאליסטוק, לידות 1850–1930<br/>\n<a href=\"https://www.geni.com/projects/Jewish-Families-from-Hrodna-Grodno-Belarus/26227\" style=\"color:#0891b2\" target=\"_blank\"><b>Geni — Jewish Families Grodno</b></a> — פרויקט גנאלוגיה לגרודנה<br/>\n<b>ספר יזכור גרודנה</b> (Grodno Yizkor Book) — זמין ב-JewishGen ובספריה הלאומית",
+  "t211": "🏛 משפחת ג׳ופה–שקוביצקי",
+  "t225": "📍 דאוגבפילס + ריגה, לטביה",
+  "t034": "משה קלים",
+  "t070": "סב/סבתא של הדסה",
+  "t035": "הינדה קלים",
+  "t071": "סבתא",
+  "t036": "משה שקוביצקי",
+  "t072": "ריגה, לטביה",
+  "t037": "שרה (לוין) שקוביצקי",
+  "t106": "#5 / #70",
+  "t073": "ריגה · נרצחה",
+  "t038": "שפרה (קלים) ג׳ופה",
+  "t107": "#71",
+  "t074": "דאוגבפילס · נרצחה",
+  "t039": "קלמן ג׳ופה",
+  "t075": "בעל שפרה",
+  "t040": "דבורה שקוביצקי",
+  "t108": "#9 / #73",
+  "t076": "ריגה · בת משה ושרה · נרצחה",
+  "t041": "חנה ג׳ופה",
+  "t109": "#72",
+  "t077": "דאוגבפילס · בת שפרה וקלמן · נרצחה",
+  "t042": "הדסה שקוביצקי ג׳ופה",
+  "t110": "#12 — המגישה המרכזית",
+  "t078": "דאוגבפילס · הגישה 4 עדויות",
+  "t201": "─── קו רצוף = קשר הורים–ילד מתועד ביד ושם  │  ‐ ‐ ‐ קו מקווקו = קשר משוער לפי הגשת עדויות<br/>\n<b>הדסה (#12)</b>: שם נעורים שקוביצקי, הגישה עדות עבור אמה שפרה, אחותה חנה, וקרובי ריגה.",
+  "t212": "🏡 משפחת פרנסקי–שקוביצקי + זאקס",
+  "t226": "📍 נייסטאט, ליטא · קאונס, ליטא",
+  "t043": "חיה / ח׳איה שקוביצקי",
+  "t111": "#25",
+  "t079": "נייסטאט · שם נעורים שקוביצקי",
+  "t044": "קדיש פרנסקיס",
+  "t112": "#76",
+  "t080": "נייסטאט · אמו: פייגה",
+  "t045": "⚡ שרה פרנסקי — גיל 5",
+  "t113": "#74",
+  "t081": "נייסטאט · נרצחה · 2 רשומות (כפול)",
+  "t046": "יוסף חיים זאקס",
+  "t114": "#75",
+  "t082": "קאונס · ראש ישיבה · נ׳ 1879",
+  "t047": "שינה / פייגה שקוביצקי",
+  "t083": "אשת יוסף (לא ברשימה)",
+  "t048": "ילדים לא ידועים",
+  "t084": "לא נמצאו רשומות",
+  "t202": "<b>שרה פרנסקי (#74)</b> — הילדה הצעירה ביותר עם גיל ידוע (5) ברשימה כולה. שתי רשומות שונות לאותה ילדה = כפילות.<br/>\n<b>יוסף זאקס (#75)</b> — נולד ברטובה (טלשיאי, ליטא). עדות הוגשה ע״י רחל חדש.",
+  "t213": "👨‍👩‍👧‍👦 משפחת שקוביצקי מראדון",
+  "t227": "📍 ראדון (Radun), פולין/בלורוסיה",
+  "t049": "יאנקל שקוביצקי",
+  "t115": "#29 / #47",
+  "t085": "1893 · ראדון",
+  "t050": "בלומה (קפלן) שקוביצקאיה",
+  "t116": "#54",
+  "t086": "1898 · ראדון",
+  "t051": "ריבה שקוביצקאיה",
+  "t117": "#17 / #68",
+  "t087": "1894 · ראדון",
+  "t052": "מאיר שקוביצקי",
+  "t118": "#40",
+  "t088": "1897 · ראדון",
+  "t053": "בלומה שקוביצקי",
+  "t119": "#33",
+  "t089": "1908 · ראדון",
+  "t054": "מאיור שקוביצקי",
+  "t120": "#34",
+  "t090": "1908 · ראדון",
+  "t055": "זלמון",
+  "t121": "#28/46",
+  "t091": "1919",
+  "t056": "פרומה",
+  "t122": "#55",
+  "t092": "1920",
+  "t057": "פרומה ב׳",
+  "t123": "#32",
+  "t093": "1921",
+  "t058": "ברקו",
+  "t124": "#27/45",
+  "t094": "1922",
+  "t059": "לובה",
+  "t125": "#16",
+  "t095": "1922",
+  "t060": "נחמה",
+  "t126": "#56",
+  "t096": "1923",
+  "t061": "אליה",
+  "t127": "#52",
+  "t097": "1926",
+  "t062": "נחמה ב׳",
+  "t128": "#31",
+  "t098": "1926",
+  "t063": "אלקה",
+  "t129": "#30",
+  "t099": "1928",
+  "t064": "נאום",
+  "t130": "#37",
+  "t100": "1929",
+  "t065": "נוחים",
+  "t131": "#39",
+  "t101": "1929",
+  "t066": "אסתרה",
+  "t132": "#36",
+  "t102": "1930",
+  "t067": "אסתר",
+  "t133": "#53",
+  "t103": "1932",
+  "t068": "ריחיל",
+  "t134": "#57",
+  "t104": "1935",
+  "t069": "⚡ רוחל",
+  "t135": "#35",
+  "t105": "1937 — הצעירה",
+  "t203": "★ שחזור <b>היפותטי</b> — מבוסס על מקום מגורים זהה ורצף שנות לידה. אין תיעוד ישיר של קשרי הורים–ילדים ביד ושם.<br/>\n        כפילות: חלק נרשמו גם כ\"ראדון, פולין\" וגם כ\"בלורוסיה\" (שתי גרסאות לאותו מיקום).<br/>\n        ⚡ <b>רוחל שקוביצקי (#35)</b> — נולדה 1937, הצעירה ביותר ברשימה כולה.",
+  "t238": "🕍 הענף של המגיד ממינסק (הרב בנימין שקוביצקי הכהן) — הצלבה עם רשומות יד ושם",
+  "t214": "🌳 עץ יוחסין — הכהנים שקוביצקי",
+  "t228": "4 דורות מתועדים",
+  "t164": "דור א׳ — שורש",
+  "t136": "חיים שקוביצקי",
+  "t147": "📍 מינסק (?)",
+  "t159": "ייתכן שהוא \"המגיד ממינסק\"",
+  "t165": "דור ב׳",
+  "t137": "נפתלי שקוביצקי",
+  "t148": "📍 איוויא (Iviya)",
+  "t138": "מרת מרים בת חיים",
+  "t166": "דור ג׳",
+  "t139": "רבי מרדכי יוסף הכהן שקוביצקי",
+  "t149": "📍 ראדון / מינסק (?)",
+  "t140": "מרת גיטל בת יוסף",
+  "t167": "דור ד׳ — ידוע",
+  "t141": "רבי בנימין שקוביצקי הכהן",
+  "t150": "מראשי כולל חזון-איש",
+  "t151": "חתן: הרב שמריהו גריינימן",
+  "t204": "<b>הכהנים:</b> השם \"הכהן\" מיוחס לענף זה — ייתכן שייחוסם לכהונה מודגש בשמם.<br/>\n<b>איוויא</b> נמצאת ~30 ק\"מ מ<b>ראדון</b> — יש 20+ רשומות מראדון בקובץ (ראה הצלבה).",
+  "t215": "❓ ענף גייטסהעד — לבדוק קשר",
+  "t229": "אולי קשור",
+  "t168": "לבדוק — דור ב׳ ?",
+  "t142": "הגאון רבי נפתלי הכהן שקוביצקי זצ\"ל",
+  "t152": "= רבי נפתלי שאקאוויצקי",
+  "t153": "אב\"ד גייטסהעד · נפטר תשכ\"ה (1965)",
+  "t160": "מנהיג היהדות החרדית בבריטניה אחרי מלחמת העולם",
+  "t169": "חתן",
+  "t143": "רבי בצלאל ראקוב",
+  "t154": "רבה של גייטסהעד",
+  "t205": "⚠ <b>לאמת:</b> האם נפתלי הכהן שקוביצקי מגייטסהעד הוא מאותו ענף?<br/>\n            ה\"שאקאוויצקי\" ↔ \"שקוביצקי הכהן\" — שם ותואר תואמים. יש לחפש מקורות בספרי זיכרון ליטאים.",
+  "t009": "📌 הקשר ל\"מגיד ממינסק\"",
+  "t025": "<span class=\"hi\">חיים שקוביצקי</span>, אביו של נפתלי מאיוויא, נחשב (לפי מסורת משפחתית) ל<b>\"המגיד ממינסק\"</b> — דרשן ומוכיח שפעל במינסק, בלורוסיה.<br/><br/>\n          📍 <b>מינסק בקובץ יד ושם:</b> רשומות <span class=\"hi\">#2</span> ו-<span class=\"hi\">#8</span> הן משקוביצקים שנולדו/חיו במינסק — ייתכן שהם קרובי המגיד.<br/><br/>\n          📍 <b>ראדון ← איוויא:</b> נפתלי מאיוויא, ביתה סמוכה לראדון — ו<span class=\"hi\">20+ רשומות</span> ממשפחת שקוביצקי מראדון נמצאות בקובץ.",
+  "t216": "🔍 הצלבה: רשומות יד ושם ← ענף הכהנים",
+  "t230": "מופיע כשהצלבה פעילה",
+  "t206": "<b>🔬 המלצות המשך מחקר:</b><br/>\n          1. חיפוש בספרי יזכור של <b>איוויא</b> (Iviya/Ivyanets, בלורוסיה) — כולל שמות שקוביצקי<br/>\n          2. חיפוש בפנקסי הקהילה של <b>ראדון</b> — כינוי \"הכהן\" ברשומות<br/>\n          3. חיפוש מתועד על <b>נפתלי שאקאוויצקי</b> (גייטסהעד) — מוצא ממשפחה ← <b>מינסק / ליטא</b>?<br/>\n          4. בדיקה ביד ושם: האם יש רשומות שהוגשו על-ידי <b>בנימין שקוביצקי הכהן</b> או צאצאיו<br/>\n          5. חיפוש ב-<a href=\"https://www.jewishgen.org/databases/Lithuania/\" style=\"color:#7c3aed\" target=\"_blank\">JewishGen Lithuania</a> על שם \"Shakovitzki\" + \"Kohen\" + \"Iviya\"",
+  "t217": "🌳 שושלת שכוביצקי — 5 דורות",
+  "t231": "ביאליסטוק → קויביצ׳ב → ויטבסק → ישראל",
+  "t191": "דור א׳ — שורש",
+  "t173": "שמואיל (שמואל) שכוביצקי",
+  "t179": "📍 ביאליסטוק / גרודנה (?)",
+  "t189": "✅ מאושר ביד ושם: \"Samoil/Samuil\" — אביו של אברם",
+  "t192": "דור ב׳ — בני שמואיל",
+  "t196": "<b>אח לא ידוע</b><br/>\n<span style=\"font-size:0.7rem;color:#16a34a\">נ. אמריקה ~1905/06<br/>🇺🇸 שמו לא ידוע</span>",
+  "t174": "אברם שכוביצקי",
+  "t180": "✅ רשומה #15/#58 ביד ושם",
+  "t181": "ב. 1897, ביאליסטוק",
+  "t182": "🚂 פונה לקויביצ׳ב פבר׳–מרץ 1944",
+  "t183": "📋 רשום כ\"קומוניסט\" (evacuee)",
+  "t175": "איטה בוריסובנה",
+  "t184": "(קוזלובסקאיה)",
+  "t185": "📍 גרודנה / \"ליטא\"",
+  "t190": "סבתא-רבתא · \"געגועים לליטא\"",
+  "t193": "דור ג׳ — ילדי אברם ואיטה · חלקם בסמרה/קויביצ׳ב, ולדימיר נולד בוויטבסק",
+  "t197": "אנה<br/><span style=\"font-size:0.7rem\">(שלוסברג)</span>",
+  "t198": "רוזה<br/><span style=\"font-size:0.7rem\">(ברגר)</span>",
+  "t199": "ולדימיר<br/><span style=\"font-size:0.7rem;color:#1d4ed8\">📍 נולד בוויטבסק</span><br/><span style=\"font-size:0.65rem;color:#1e40af\">⭐ סבא של זיו</span>",
+  "t176": "יבגניה (יניה)",
+  "t186": "ב. 1937 · סבתו של זיו",
+  "t194": "דור ד׳ — ילדי יבגניה",
+  "t200": "מרינה שפירו<br/><span style=\"font-size:0.7rem\">(שכוביצקי)</span>",
+  "t177": "ארקדי שכוביצקי",
+  "t187": "📍 נולד בסמרה",
+  "t195": "דור ה׳",
+  "t178": "⭐ זיו וובה שכוביצקי",
+  "t188": "📍 נולד בסמרה · חוקר השושלת",
+  "t010": "📖 סיפור שרידת אברם — השלמת הפאזל",
+  "t026": "<b>1939:</b> הגרמנים כובשים ביאליסטוק.<br/>\n<b>1941:</b> גרמניה פולשת לברה\"מ — ביאליסטוק נכבשת שוב.<br/>\n<b>פבר׳–מרץ 1944:</b> אברם מפונה כ<b>קומוניסט</b> ל<b>קויביצ׳ב (סמרה)</b>.<br/>\n          הרשומה ביד ושם = <b>רשימת מפונים קומוניסטים</b>, לא רשימת נרצחים.<br/>\n<b>26 יוני 1944:</b> ויטבסק משוחררת. <b>אוגוסט 1944:</b> בלרוס כולה משוחררת.<br/>\n<b>לאחר השחרור:</b> אברם <b>חוזר לבלרוס</b> ומתיישב ב<b>וויטבסק</b> — ביאליסטוק עברה לפולין.<br/>\n<b>⭐ ולדימיר שכוביצקי נולד בוויטבסק</b> — הוכחה לחזרת אברם.<br/>\n<b>1959:</b> אברם נפטר (ויטבסק / מינסק).<br/><br/>\n<span style=\"color:#1d4ed8;font-weight:700\">ויטבסק = מקום לידת ולדימיר · סמרה = ביתם של ארקדי וזיו ✅</span>",
+  "t011": "🗺 גרודנה = \"ליטא\" — איטה צדקה!",
+  "t027": "גרודנה (Hrodna) — <b>בירה שנייה של הדוכסות הגדולה של ליטא</b> (מ-14). ביהדות: <b>Litvak</b> — ישיבה מפורסמת, רבנים גדולים.<br/>\n<b>הציר:</b> ליטא ← פולין ← רוסיה ← פולין (1918–39) ← ברה\"מ (1939) ← נאצים (41–44) ← ברה\"מ ← <b>בלארוס מ-1991</b>.<br/>\n          כשאיטה אמרה \"ליטא\" — היא דיברה על <b>גרודנה הרוחנית</b>.",
+  "t012": "🔬 צעדי מחקר — עדיפות גבוהה",
+  "t028": "1. <b>רשומת יד ושם #15/#58</b> — בקש דף עד מלא: מי הגיש ומתי?<br/>\n          2. ארכיוני <b>סמרה/קויביצ׳ב</b> — רישום קומוניסטים מפונים 1944<br/>\n          3. 🆕 <b>ארכיון ויטבסק (ЗАГС / Vitebsk Oblast Archive)</b> — רישום לידה של ולדימיר שכוביצקי. כתובת: <b>varchive.by</b> / oblast archive Vitebsk.<br/>\n          4. <a href=\"https://www.ellisisland.org\" style=\"color:#15803d\" target=\"_blank\"><b>Ellis Island</b></a> — האח הלא ידוע של אברם (נסע ~1905/06)<br/>\n          5. <b>JRI-Poland</b> — לידות ביאליסטוק, שמואיל שכוביצקי<br/>\n          6. <b>ספר יזכור גרודנה</b> — משפחת קוזלובסקי (איטה)",
+  "t239": "🔍 הצלבה מלאה עם רשומות יד ושם — ענף שכוביצקי",
+  "t218": "📋 הצלבה: רשומות יד ושם ↔ ענף שכוביצקי",
+  "t232": "ביאליסטוק · מינסק · גרודנה",
+  "t207": "<b>📌 שרשרת ההוכחות המלאה:</b><br/>\n          יד ושם: Abram Shekhovitzki, 1897, ביאליסטוק, אב: <b>Samoil/Samuil</b> = שמואיל שכוביצקי ✅<br/>\n          רשום ב<b>רשימת קומוניסטים מפונים לקויביצ׳ב, פבר׳–מרץ 1944</b> ✅<br/>\n          קויביצ׳ב = <b>סמרה של היום</b> = <b>עיר הלידה של ארקדי וזיו</b> ✅<br/>\n          שושלת: <b>שמואיל ← אברם ← יבגניה ← ארקדי ← זיו</b> ✅\n          <br/><br/>\n<b>🔗 קישורים:</b>\n<a href=\"https://collections.yadvashem.org/en/names?s_last_name_search_en=Shekhovitzki\" style=\"color:#15803d\" target=\"_blank\">יד ושם — Shekhovitzki</a> ·\n          <a href=\"https://www.jewishgen.org/databases/HOLOCAUST/0006_YV.html\" style=\"color:#15803d\" target=\"_blank\">JewishGen</a> ·\n          <a href=\"https://www.ellisisland.org\" style=\"color:#15803d\" target=\"_blank\">Ellis Island (ברת)</a>",
+  "t219": "📎 תובנות נוספות (פחות ערכיות)",
+  "t233": "ממצאים תקפים אך בעלי עדיפות נמוכה יחסית לממצאים המרכזיים",
+  "t013": "🔗 הדסה שקוביצקי ג׳ופה — הדמות המחברת",
+  "t029": "<span class=\"hi\">הדסה (#12)</span> מדאוגבפילס היא המגישה היחידה שתיעדה <span class=\"hi\">4 בני משפחה אחרים</span>:<br/><br/>\n        • <b>אמה</b> — שפרה ג׳ופה (#71)<br/>\n        • <b>אחותה</b> — חנה ג׳ופה (#72)<br/>\n        • <b>קרובי ריגה</b> — שרה (#5/70) ודבורה (#9/73) שקוביצקי<br/><br/>\n        היא הגשר המתועד היחיד בין ענף דאוגבפילס לענף ריגה.<br/><br/>\n<span style=\"font-size:0.78rem;color:var(--text-muted)\">⚠ ממצא מועיל אך אינו מוסיף מידע חדש על השושלת הישירה של זיו. ערכו — הבנת רשת הקשרים בין ענפי לטביה.</span>",
+  "t014": "✅ 8 זוגות כפילויות — הוכרעו 13.4.2026",
+  "t030": "<b style=\"color:var(--accent)\">A</b> #5 ↔ #70 — שרה שקוביצקי, ריגה<br/>\n<b style=\"color:var(--accent)\">B</b> #9 ↔ #73 — דבורה שקוביצקי, ריגה<br/>\n<b style=\"color:var(--accent)\">C</b> #17 ↔ #68 — ריבה שקוביצקאיה, ראדון<br/>\n<b style=\"color:var(--accent)\">D</b> #27 ↔ #45 — ברקו שקוביצקי<br/>\n<b style=\"color:var(--accent)\">E</b> #28 ↔ #46 — זלמון שקוביצקי<br/>\n<b style=\"color:var(--accent)\">F</b> #29 ↔ #47 — יאנקל שקוביצקי<br/>\n<b style=\"color:var(--accent)\">G</b> #13 ↔ #23 — לובה גרינבוים (חשוד)<br/><br/>\n<span style=\"font-size:0.78rem;color:var(--text-muted)\">⚠ חשובות לניקיון הנתונים ולמניעת ספירה כפולה, אך אינן מוסיפות אנשים חדשים לעץ המשפחה.</span>",
+  "t220": "🏛 ממצאי גרודנה — ציר הקשר למשפחת שכוביצקי",
+  "t234": "גרודנה (Hrodna) · ביאליסטוק · ראדון — אזור גובי ₁",
+  "t221": "👩 ענף קוזלובסקי — משפחת איטה",
+  "t235": "📍 גרודנה, בלורוסיה",
+  "t170": "דור א׳ — שורש גרודנה",
+  "t144": "בוריס קוזלובסקי (?)",
+  "t155": "📍 גרודנה · פרטים לא ידועים",
+  "t161": "אבי איטה בוריסובנה (\"בוריסובנה\" = \"בת בוריס\")",
+  "t171": "דור ב׳ — בת גרודנה",
+  "t145": "איטה בוריסובנה",
+  "t156": "(Kozlovskaya)",
+  "t157": "📍 גרודנה → ביאליסטוק",
+  "t162": "✅ מאושר — \"גרודנה / ליטא\" (זיכרון משפחתי)",
+  "t146": "אברם שכוביצקי",
+  "t158": "📍 ביאליסטוק · ב. 1897",
+  "t163": "✅ #15/#58 ביד ושם",
+  "t172": "דור ג׳ — ילדים (ביאליסטוק/קויביצ׳ב)",
+  "t208": "<b>🔍 ממצא מרכזי:</b> \"בוריסובנה\" — פטרונים רוסי שמשמעותו \"בת בוריס\". זה מאשר שאביה של איטה קרא שמו בוריס קוזלובסקי. משפחת קוזלובסקי מגרודנה — יש לבדוק בארכיון NHABG (National Historical Archives of Belarus, Grodno Branch) ובספר יזכור גרודנה.",
+  "t222": "🗺 הציר הגאוגרפי: גרודנה ← ביאליסטוק",
+  "t236": "מרחק 55 ק\"מ · אותו מחוז",
+  "t223": "📋 רשומות גרודנה — ניתוח וקשרים",
+  "t237": "מבוסס על יד ושם + מקורות היסטוריים",
+  "t015": "🏘 גרודנה — הקהילה היהודית",
+  "t031": "לפני 1941: <b>~25,000 יהודים</b> (37% מהאוכלוסייה).<br/>\n            גרודנה בירת <b>ישיבות וחינוך יהודי</b> — \"שערי תורה\".<br/>\n            הגרמנים הקימו <b>שני גטאות</b> (א׳ וב׳).<br/>\n<b>נובמבר 1942:</b> גירוש ראשון לטרבלינקה.<br/>\n<b>ינואר–מרץ 1943:</b> חיסול שני הגטאות.<br/>\n<b>שורדים:</b> מעטים — בעיקר אלה שנסו ליערות.",
+  "t016": "🔍 ממצאי יד ושם — גרודנה + שקוביצקי",
+  "t032": "<b>חיפוש ישיר:</b> אין רשומות שקוביצקי/שכוביצקי ב<b>גרודנה העיר</b> עצמה ביד ושם.<br/>\n<b>פרשנות:</b> ייתכן שמשפחת שכוביצקי עברה מגרודנה לביאליסטוק לפני המלחמה (כמו אברם שנולד בביאליסטוק 1897).<br/>\n<b>מחוז גרודנה:</b> רשומות רבות מראדון (23!), ביאליסטוק (2) — כולן במחוז גרודנה.<br/>\n<b>משפחת קוזלובסקי</b> (איטה) — לא נמצאו רשומות יד ושם. ייתכן שנרצחו ולא תועדו, או ניצלו.",
+  "t017": "🧩 קשר לענף הכהנים",
+  "t033": "<b>שינה/פייגה שקוביצקי</b> → נישאה ל<b>יוסף זאקס (#75)</b>, ראש ישיבת קובנה.<br/>\n<b>ציר ליטאי:</b> גרודנה ↔ קובנה — שניהם מרכזי תורה \"ליטאיים\".<br/>\n<b>שאלה פתוחה:</b> האם שינה שקוביצקי קשורה לאברם? אם כן — יוסף זאקס הוא קרוב משפחה של משפחת זיו!<br/>\n<b>ציר הכהנים ↔ גרודנה:</b> ישיבת \"שערי תורה\" בגרודנה הייתה ידועה — ייתכן קשר בין ישיבת קובנה לישיבת גרודנה.",
+  "t209": "<b style=\"color:#92400e\">🔗 סיכום קשרים: גרודנה ↔ שאר הרשומות</b><br/><br/>\n<b>1. ביאליסטוק (#15/#58) — קשר ישיר ומאושר:</b> אברם שכוביצקי נולד בביאליסטוק 1897. ביאליסטוק = בירת מחוז גרודנה. אביו שמואיל ייתכן שהיה מגרודנה ועבר לביאליסטוק.<br/>\n<b>2. גרודנה → איטה קוזלובסקי:</b> אשתו של אברם באה מגרודנה — עדות לכך שמשפחת שכוביצקי הייתה קשורה לגרודנה גם דרך נישואין.<br/>\n<b>3. ראדון (#11–#57) — ענף אחות/בן-דוד?</b> ראדון נמצאת 90 ק\"מ מגרודנה. יאנקל שקוביצקי (1893, ראדון) — בן-דור אברם. ייתכן שהם בני דודים, שתי ענפים של אותה משפחה ממחוז גרודנה.<br/>\n<b>4. ענף הכהנים (קובנה):</b> שינה שקוביצקי + יוסף זאקס = קשר בין ענף \"ליטאי\" לענף גרודנה. גרודנה וקובנה — שניהם מרכזי ישיבות \"ליטאיים\"."
+};
+const RU = {
+  "t000": "📍 Географическое распределение по странам",
+  "t001": "👨‍👩‍👧 Группа Радунь — самая большая семья",
+  "t002": "💍 Женщины, сменившие фамилию после замужества",
+  "t003": "📅 Тенденция рождаемости по годам",
+  "t004": "📋 Таблица задокументированных связей между записями",
+  "t005": "🔴 Высокий приоритет — открытые концы",
+  "t006": "🟡 Средний приоритет — связи для проверки",
+  "t007": "⚪ Низкий приоритет — дополнения",
+  "t008": "🌐 Базы данных для проверки",
+  "t009": "📌 Связь с «Магидом из Минска»",
+  "t010": "📖 История выживания Абрама — завершение пазла",
+  "t011": "🗺 Гродно = «Литва» — Итта была права!",
+  "t012": "🔬 Шаги исследования — высокий приоритет",
+  "t013": "🔗 Хадаса Шаковицки Джоффе — связующая фигура",
+  "t014": "✅ 8 пар дубликатов — решено 13.4.2026",
+  "t015": "🏘 Гродно — еврейская община",
+  "t016": "🔍 Находки Яд Вашем — Гродно + Шаковицки",
+  "t017": "🧩 Связь с ветвью коэнов",
+  "t018": "<span class=\"hi\">Более 20 записей</span> из Радуни (Radun), годы рождения <span class=\"hi\">1893–1937</span> — охват 44 года = минимум <b>2–3 поколения</b>.<br><br>Янкель Шаковицки (1893) и Блюма Каплан (1898) — вероятный глава семьи, более 10 детей.<br><br><span class=\"hi2\">Двойной дубликат</span>: часть записана и как «Радунь, Польша», и как «Белоруссия» — одно место, два свидетеля.",
+  "t019": "<span class=\"hi\">Хая Шаковицки (#25)</span> → вышла замуж за Кадиша Пренскиса (#76). Их дочь Сара (#74), <b>5 лет</b>, была убита.<br><br>\n<span class=\"hi\">Шейна/Пейга Шаковицки</span> → вышла замуж за Йосефа Закса (#75), главу ешивы в Ковно.<br><br>\n<span class=\"hi\">Сара Левин (#5/70)</span> → вышла замуж за Моше Шаковицки (Рига).<br><br>\n<span class=\"hi\">Рахиль Друскавичюте (#59)</span> → записана как «Шаковицкене» (Каунас).",
+  "t020": "Первый пик: 1889–1900 (поколение родителей) · Второй пик: 1919–1935 (поколение детей).<br>\nСамая молодая: Рохл Шаковицки, <b>рождена в 1937</b> (#35).",
+  "t021": "<b>1. Самуил Шаховицкий (отец)</b> — полная запись в Яд Вашем отсутствует. Проверить: JRI-Poland, записи о рождении Белосток–Гродно 1860–1880. Был ли убит? Умер до войны?<br><br>\n<b>2. Неизвестный брат Абрама</b> — уехал в Америку в 1905/06. Проверить <a href=\"https://www.ellisisland.org\" target=\"_blank\" style=\"color:#0891b2\">Ellis Island</a> по запросу «Shakhovitzky / Shekhovitzky» (имя неизвестно). Возможно, есть потомки в США.<br><br>\n<b>3. Итта Козловская (прабабушка)</b> — её семья из Гродно. Проверить книгу памяти Гродно и архив NHABG по имени Козловский.<br><br>\n<b>4. Запись #15/#58 — полный лист свидетеля</b> — кто подал? когда? Эти данные могут выявить выжившего родственника.",
+  "t022": "<b>5. Ветвь Радунь ↔ Белосток</b> — Янкель (#29/47) из Радуни, год рождения 1893, как у Абрама. Связаны? Радунь и Белосток — всего 90 км. Проверить JRI-Poland на имя Шаковицки в Радуни до 1900.<br><br>\n<b>6. Ветвь коэнов ↔ Шаковицки</b> — связь Йосефа Закса (#75) с Шейной Шаковицки. Проверить архивы Ковно на записи о браке.<br><br>\n<b>7. Записи #60–#67 (Латвия общее)</b> — Īzaks, Zāmuels, Zālamans, Mirjama — возможно, ещё одна ветвь в Латвии. Связаны с Ригой или Даугавпилсом?<br><br>\n<b>8. Записи #18–#22 и #48–#50 (Белоруссия общее)</b> — «Шоковицки» без конкретного места. Возможно из Радуни, Гродно или Слонима.",
+  "t023": "<b>9. Архивы Самары/Куйбышева</b> — регистрация эвакуированных коммунистов 1944. Дополнительное подтверждение истории Абрама.<br><br>\n<b>10. Рахиль Друскавичюте (#59, Каунас)</b> — записана как «Шаковицкене». Связано ли имя «Друскавичус» с регионом? Проверить через родство Шаковицки.<br><br>\n<b>11. Люба Гринбойм (#13↔#23, Вильна)</b> — подозрительный дубликат. Одна и та же женщина? Проверить Item ID в Яд Вашем.<br><br>\n<b>12. Мирьям Шаковицки (#61, Рига, в девичестве Баран)</b> — имя Баран — распространённое латвийское еврейское имя. Возможна связь с ветвью Риги через брак.",
+  "t024": "<a href=\"https://collections.yadvashem.org/en/names\" style=\"color:#0891b2\" target=\"_blank\"><b>Яд Вашем — база имён</b></a> — поиск вариантов: Shakovitzky / Shekhovitzky / Shukovitzky<br>\n<a href=\"https://www.jewishgen.org/databases\" style=\"color:#0891b2\" target=\"_blank\"><b>JRI-Poland / JewishGen</b></a> — записи о рождении, браке, смерти, Белосток–Гродно<br>\n<a href=\"https://www.ellisisland.org\" style=\"color:#0891b2\" target=\"_blank\"><b>Ellis Island</b></a> — неизвестный брат Абрама, ~1905–1915<br>\n<a href=\"https://www.familysearch.org\" style=\"color:#0891b2\" target=\"_blank\"><b>FamilySearch</b></a> — микрофиши Белостока, записи о рождении 1850–1930<br>\n<a href=\"https://www.geni.com/projects/Jewish-Families-from-Hrodna-Grodno-Belarus/26227\" style=\"color:#0891b2\" target=\"_blank\"><b>Geni — Jewish Families Grodno</b></a> — генеалогический проект Гродно<br>\n<b>Книга памяти Гродно</b> (Grodno Yizkor Book) — доступна в JewishGen и Национальной библиотеке",
+  "t025": "<span class=\"hi\">Хаим Шаковицки</span>, отец Нафтали из Ивьи, считается (по семейному преданию) <b>«Магидом из Минска»</b> — проповедником, действовавшим в Минске, Белоруссия.<br><br>\n📍 <b>Минск в Яд Вашем:</b> записи <span class=\"hi\">#2</span> и <span class=\"hi\">#8</span> — Шаковицки из Минска — возможно, родственники Магида.<br><br>\n📍 <b>Радунь ← Ивья:</b> Нафтали из Ивьи, ближайшей к Радуни — и <span class=\"hi\">20+ записей</span> семьи Шаковицки из Радуни находятся в базе.",
+  "t026": "<b>1939:</b> Немцы оккупируют Белосток.<br>\n<b>1941:</b> Германия нападает на СССР — Белосток оккупирован снова.<br>\n<b>Февраль–март 1944:</b> Абрам эвакуирован как <b>коммунист</b> в <b>Куйбышев (Самара)</b>.<br>\nЗапись в Яд Вашем = <b>список эвакуированных коммунистов</b>, не список жертв.<br>\n<b>После войны:</b> семья остаётся в Самаре/Куйбышеве.<br>\n<b>1959:</b> Абрам умер (по семейным данным, возможно умер в Минске после возвращения).<br><br>\n<span style=\"color:#15803d;font-weight:700\">Куйбышев/Самара = родной город Аркадия и Зива ✅</span>",
+  "t027": "Гродно (Hrodna) — <b>вторая столица Великого Княжества Литовского</b> (с 14 в.). В еврейском мире: <b>Литвак</b> — известные ешивы, великие раввины.<br>\n<b>Путь:</b> Литва ← Польша ← Россия ← Польша (1918–39) ← СССР (1939) ← нацисты (41–44) ← СССР ← <b>Беларусь с 1991</b>.<br>\nКогда Итта говорила «Литва» — она имела в виду <b>духовное Гродно</b>.",
+  "t028": "1. <b>Запись Яд Вашем #15/#58</b> — запроси полный лист свидетеля: кто подал и когда?<br>\n2. Архивы <b>Самары/Куйбышева</b> — регистрация эвакуированных коммунистов 1944<br>\n3. <a href=\"https://www.ellisisland.org\" target=\"_blank\" style=\"color:#15803d\"><b>Ellis Island</b></a> — неизвестный брат Абрама (уехал ~1905/06)<br>\n4. <b>JRI-Poland</b> — записи о рождении в Белостоке, Самуил Шаховицкий<br>\n5. <b>Книга памяти Гродно</b> — семья Козловских (Итта)",
+  "t029": "<span class=\"hi\">Хадаса (#12)</span> из Даугавпилса — единственная, задокументировавшая <span class=\"hi\">4 других члена семьи</span>:<br><br>\n• <b>Её мать</b> — Шифра Джоффе (#71)<br>\n• <b>Её сестра</b> — Хана Джоффе (#72)<br>\n• <b>Родственники из Риги</b> — Сара (#5/70) и Двора (#9/73) Шаковицки<br><br>\nОна — единственный задокументированный мост между ветвью Даугавпилса и ветвью Риги.<br><br>\n<span style=\"font-size:0.78rem;color:var(--text-muted)\">⚠ Полезная находка, но не добавляет новых данных о прямой родословной Зива.</span>",
+  "t030": "<b style=\"color:var(--accent)\">A</b> #5 ↔ #70 — Сара Шаковицки, Рига<br>\n<b style=\"color:var(--accent)\">B</b> #9 ↔ #73 — Двора Шаковицки, Рига<br>\n<b style=\"color:var(--accent)\">C</b> #17 ↔ #68 — Рива Шаковицкая, Радунь<br>\n<b style=\"color:var(--accent)\">D</b> #27 ↔ #45 — Берко Шаковицки<br>\n<b style=\"color:var(--accent)\">E</b> #28 ↔ #46 — Залмон Шаковицки<br>\n<b style=\"color:var(--accent)\">F</b> #29 ↔ #47 — Янкель Шаковицки<br>\n<b style=\"color:var(--accent)\">G</b> #13 ↔ #23 — Люба Гринбойм (подозрительно)",
+  "t031": "До 1941: <b>~25 000 евреев</b> (37% населения).<br>\nГродно — столица <b>ешив и еврейского образования</b> — «Шаарей Тора».<br>\nНемцы создали <b>два гетто</b> (А и Б).<br>\n<b>Ноябрь 1942:</b> первая депортация в Треблинку.<br>\n<b>Январь–март 1943:</b> ликвидация обоих гетто.<br>\n<b>Выжившие:</b> единицы — в основном бежавшие в леса.",
+  "t032": "<b>Прямой поиск:</b> записи Шаковицки в <b>самом городе Гродно</b> в Яд Вашем не найдены.<br>\n<b>Интерпретация:</b> семья Шаховицкого переехала из Гродно в Белосток до войны (Абрам родился в Белостоке в 1897).<br>\n<b>Гродненская область:</b> множество записей из Радуни (23!), Белостока (2) — все в Гродненской губернии.<br>\n<b>Семья Козловских</b> (Итта) — записей в Яд Вашем не найдено.",
+  "t033": "<b>Шейна/Пейга Шаковицки</b> → вышла замуж за <b>Йосефа Закса (#75)</b>, главу ешивы в Ковно.<br>\n<b>Литовская ось:</b> Гродно ↔ Ковно — оба центра «литовской» Торы.<br>\n<b>Открытый вопрос:</b> связана ли Шейна Шаковицки с Абрамом? Если да — Йосеф Закс родственник семьи Зива!",
+  "t034": "Моше Клайм",
+  "t035": "Хинда Клайм",
+  "t036": "Моше Шаковицки",
+  "t037": "Сара (Левин) Шаковицки",
+  "t038": "Шифра (Клайм) Джоффе",
+  "t039": "Калман Джоффе",
+  "t040": "Двора Шаковицки",
+  "t041": "Хана Джоффе",
+  "t042": "Хадаса Шаковицки Джоффе",
+  "t043": "Хая Шаковицки",
+  "t044": "Кадиш Пренскис",
+  "t045": "⚡ Сара Пренски — возраст 5",
+  "t046": "Йосеф Хаим Закс",
+  "t047": "Шейна / Пейга Шаковицки",
+  "t048": "Дети неизвестны",
+  "t049": "Янкель Шаковицки",
+  "t050": "Блюма (Каплан) Шаковицкая",
+  "t051": "Рива Шаковицкая",
+  "t052": "Меир Шаковицки",
+  "t053": "Блюма Шаковицки",
+  "t054": "Майор Шаковицки",
+  "t055": "Залмон",
+  "t056": "Фрума",
+  "t057": "Фрума Б",
+  "t058": "Берко",
+  "t059": "Люба",
+  "t060": "Нехама",
+  "t061": "Элья",
+  "t062": "Нехама Б",
+  "t063": "Элька",
+  "t064": "Наум",
+  "t065": "Нохим",
+  "t066": "Эстера",
+  "t067": "Эстер",
+  "t068": "Рихиль",
+  "t069": "⚡ Рохл",
+  "t070": "Дедушка/бабушка Хадасы",
+  "t071": "Бабушка",
+  "t072": "Рига, Латвия",
+  "t073": "Рига · убита",
+  "t074": "Даугавпилс · убита",
+  "t075": "Муж Шифры",
+  "t076": "Рига · дочь Моше и Сары · убита",
+  "t077": "Даугавпилс · дочь Шифры и Калмана · убита",
+  "t078": "Даугавпилс · подала 4 свидетельства",
+  "t079": "Нейштадт · девичья фамилия Шаковицки",
+  "t080": "Нейштадт · его мать: Пейга",
+  "t081": "Нейштадт · убита · 2 записи (дубликат)",
+  "t082": "Каунас · глава ешивы · р. 1879",
+  "t083": "Жена Йосефа (не в списке)",
+  "t084": "Записи не найдены",
+  "t085": "1893 · Радунь",
+  "t086": "1898 · Радунь",
+  "t087": "1894 · Радунь",
+  "t088": "1897 · Радунь",
+  "t089": "1908 · Радунь",
+  "t090": "1908 · Радунь",
+  "t091": "1919",
+  "t092": "1920",
+  "t093": "1921",
+  "t094": "1922",
+  "t095": "1922",
+  "t096": "1923",
+  "t097": "1926",
+  "t098": "1926",
+  "t099": "1928",
+  "t100": "1929",
+  "t101": "1929",
+  "t102": "1930",
+  "t103": "1932",
+  "t104": "1935",
+  "t105": "1937 — самая молодая",
+  "t106": "#5 / #70",
+  "t107": "#71",
+  "t108": "#9 / #73",
+  "t109": "#72",
+  "t110": "#12 — главный подающий",
+  "t111": "#25",
+  "t112": "#76",
+  "t113": "#74",
+  "t114": "#75",
+  "t115": "#29 / #47",
+  "t116": "#54",
+  "t117": "#17 / #68",
+  "t118": "#40",
+  "t119": "#33",
+  "t120": "#34",
+  "t121": "#28/46",
+  "t122": "#55",
+  "t123": "#32",
+  "t124": "#27/45",
+  "t125": "#16",
+  "t126": "#56",
+  "t127": "#52",
+  "t128": "#31",
+  "t129": "#30",
+  "t130": "#37",
+  "t131": "#39",
+  "t132": "#36",
+  "t133": "#53",
+  "t134": "#57",
+  "t135": "#35",
+  "t136": "Хаим Шаковицки",
+  "t137": "Нафтали Шаковицки",
+  "t138": "Мирьям бат Хаим (жена)",
+  "t139": "Рав Мордехай Йосеф а-Коэн Шаковицки",
+  "t140": "Гитль бат Йосеф (жена)",
+  "t141": "Рав Биньямин Шаковицки а-Коэн",
+  "t142": "Гаон рав Нафтали а-Коэн Шаковицки зцл",
+  "t143": "Рав Бецалель Раков",
+  "t144": "Борис Козловский (?)",
+  "t145": "Итта Борисовна",
+  "t146": "Абрам Шаховицкий",
+  "t147": "📍 Минск (?)",
+  "t148": "📍 Ивья (Iviya)",
+  "t149": "📍 Радунь / Минск (?)",
+  "t150": "Из руководителей колеля Хазон Иш",
+  "t151": "Зять: рав Шмарьяhу Грейнимон",
+  "t152": "= Рав Нафтали Шаковицки",
+  "t153": "Авд Гейтсхеда · скончался 1965",
+  "t154": "Раввин Гейтсхеда",
+  "t155": "📍 Гродно · подробности неизвестны",
+  "t156": "(Козловская)",
+  "t157": "📍 Гродно → Белосток",
+  "t158": "📍 Белосток · р. 1897",
+  "t159": "Возможно — «Магид из Минска»",
+  "t160": "Лидер ортодоксального еврейства Британии после Второй мировой",
+  "t161": "Отец Итты Борисовны («Борисовна» = «дочь Бориса»)",
+  "t162": "✅ Подтверждено — «Гродно / Литва» (семейная память)",
+  "t163": "✅ #15/#58 в Яд Вашем",
+  "t164": "Поколение I — корень",
+  "t165": "Поколение II",
+  "t166": "Поколение III",
+  "t167": "Поколение IV — известно",
+  "t168": "Проверить — Поколение II?",
+  "t169": "Зять",
+  "t170": "Поколение I — корень Гродно",
+  "t171": "Поколение II — дочь из Гродно",
+  "t172": "Поколение III — дети (Белосток/Куйбышев)",
+  "t173": "Самуил (Шмуэль) Шаховицкий",
+  "t174": "Абрам Шаховицкий",
+  "t175": "Итта Борисовна",
+  "t176": "Евгения (Женя)",
+  "t177": "Аркадий Шаховицкий",
+  "t178": "⭐ Зив Вова Шаховицкий",
+  "t179": "📍 Белосток / Гродно (?)",
+  "t180": "✅ Запись #15/#58 в Яд Вашем",
+  "t181": "р. 1897, Белосток",
+  "t182": "🚂 Эвакуирован в Куйбышев февр.–март 1944",
+  "t183": "📋 Записан как «коммунист» (evacuee)",
+  "t184": "(Козловская)",
+  "t185": "📍 Гродно / «Литва»",
+  "t186": "р. 1937 · бабушка Зива",
+  "t187": "📍 Рождён в Самаре",
+  "t188": "📍 Рождён в Самаре · исследователь родословной",
+  "t189": "✅ Подтверждено в Яд Вашем: «Samoil/Samuil» — отец Абрама",
+  "t190": "Прабабушка · «ностальгия по Литве»",
+  "t191": "Поколение I — корень",
+  "t192": "Поколение II — дети Самуила",
+  "t193": "Поколение III — дети Абрама и Итты (выросли в Самаре/Куйбышеве)",
+  "t194": "Поколение IV — дети Евгении",
+  "t195": "Поколение V",
+  "t196": "<b>Неизвестный брат</b><br>\n<span style=\"font-size:0.7rem;color:#16a34a\">Уехал в Америку ~1905/06<br>🇺🇸 Имя неизвестно</span>",
+  "t197": "Анна<br><span style=\"font-size:0.7rem\">(Шлосберг)</span>",
+  "t198": "Роза<br><span style=\"font-size:0.7rem\">(Бергер)</span>",
+  "t199": "Владимир<br><span style=\"font-size:0.7rem;color:#dc2626\">1956–1981</span>",
+  "t200": "Марина Шапиро<br><span style=\"font-size:0.7rem\">(Шаховицкий)</span>",
+  "t201": "─── Сплошная линия = связь родитель–ребёнок, Яд Вашем │ ‐ ‐ ‐ Пунктирная = предполагаемая по свидетельствам<br>\n<b>Хадаса (#12)</b>: девичья фамилия Шаковицки, подала свидетельства о матери Шифре, сестре Хане и родственниках Риги.",
+  "t202": "<b>Сара Пренски (#74)</b> — самый молодой ребёнок с известным возрастом (5) во всём списке. Две записи об одном ребёнке = дубликат.<br>\n<b>Йосеф Закс (#75)</b> — родился в Ретове (Тельшяй, Литва). Свидетельство подала Рахель Хадаш.",
+  "t203": "★ <b>Гипотетическая</b> реконструкция — основана на совпадении места жительства и последовательности лет рождения. Прямой документации связи родитель–ребёнок в Яд Вашем нет.<br>\nДубликаты: часть записана и как «Радунь, Польша», и как «Белоруссия».<br>\n⚡ <b>Рохл Шаковицки (#35)</b> — рождена в 1937, самая молодая во всём списке.",
+  "t204": "<b>Коэны:</b> имя «а-Коэн» приписывается этой ветви — возможно, их происхождение от священнического рода подчёркнуто в имени.<br>\n<b>Ивья</b> находится ~30 км от <b>Радуни</b> — в базе данных есть 20+ записей семьи Шаковицки из Радуни.",
+  "t205": "⚠ <b>Проверить:</b> является ли Нафтали а-Коэн Шаковицки из Гейтсхеда членом той же ветви?<br>\n«Шаковицки» ↔ «Шаковицки а-Коэн» — имя и титул совпадают. Необходимо искать источники в литовских книгах памяти.",
+  "t206": "<b>🔬 Рекомендации для дальнейшего исследования:</b><br>\n1. Поиск в книгах памяти <b>Ивьи</b> (Iviya/Ivyanets, Беларусь) — включая имена Шаковицки<br>\n2. Поиск в общинных книгах <b>Радуни</b> — обозначение «а-Коэн» в записях<br>\n3. Документация о <b>Нафтали Шаковицки</b> (Гейтсхед) — происхождение из ← <b>Минск / Литва</b>?<br>\n4. Проверка в Яд Вашем: есть ли записи, поданные <b>Биньямином Шаковицки а-Коэн</b> или его потомками<br>\n5. Поиск в <a href=\"https://www.jewishgen.org/databases/Lithuania/\" target=\"_blank\" style=\"color:#7c3aed\">JewishGen Lithuania</a> по «Shakovitzki» + «Kohen» + «Iviya»",
+  "t207": "<b>📌 Полная цепочка доказательств:</b><br>\nЯд Вашем: Abram Shekhovitzki, 1897, Белосток, отец: <b>Samoil/Samuil</b> = Самуил Шаховицкий ✅<br>\nВключён в <b>список эвакуированных коммунистов в Куйбышев, февр.–март 1944</b> ✅<br>\nКуйбышев = <b>сегодняшняя Самара</b> = <b>город рождения Аркадия и Зива</b> ✅<br>\nРодословная: <b>Самуил ← Абрам ← Евгения ← Аркадий ← Зив</b> ✅",
+  "t208": "<b>🔍 Ключевая находка:</b> «Борисовна» — русский патроним, означающий «дочь Бориса». Это подтверждает: отца Итты звали Борис Козловский. Семью Козловских из Гродно необходимо проверить в архиве NHABG и в книге памяти Гродно.",
+  "t209": "<b style=\"color:#92400e\">🔗 Сводка связей: Гродно ↔ остальные записи</b><br><br>\n<b>1. Белосток (#15/#58) — прямая подтверждённая связь:</b> Абрам Шаховицкий родился в Белостоке в 1897. Белосток — столица Гродненской губернии.<br>\n<b>2. Гродно → Итта Козловская:</b> жена Абрама родом из Гродно — семья связана с Гродно через брак.<br>\n<b>3. Радунь (#11–#57) — ветвь сестры/двоюродного брата?</b> Радунь в 90 км от Гродно. Янкель Шаковицки (1893) — ровесник Абрама, возможно двоюродный брат.<br>\n<b>4. Ветвь коэнов (Ковно):</b> Шейна Шаковицки + Йосеф Закс = связь «литовской» ветви и ветви Гродно.",
+  "t210": "🔭 Рекомендации для дальнейшего исследования",
+  "t211": "🏛 Семья Джоффе–Шаковицки",
+  "t212": "🏡 Семья Пренски–Шаковицки + Закс",
+  "t213": "👨‍👩‍👧‍👦 Семья Шаковицки из Радуни",
+  "t214": "🌳 Генеалогическое дерево — Коэны Шаковицки",
+  "t215": "❓ Ветвь Гейтсхеда — проверить связь",
+  "t216": "🔍 Перекрёстные ссылки: Яд Вашем ← ветвь коэнов",
+  "t217": "🌳 Родословная Шаковицки — 5 поколений",
+  "t218": "📋 Перекрёстные ссылки: Яд Вашем ↔ ветвь Шаковицки",
+  "t219": "📎 Дополнительные сведения (менее приоритетные)",
+  "t220": "🏛 Находки Гродно — ось связи с семьёй Шаховицкого",
+  "t221": "👩 Ветвь Козловских — семья Итты",
+  "t222": "🗺 Географическая ось: Гродно ← Белосток",
+  "t223": "📋 Записи Гродно — анализ и связи",
+  "t224": "Приоритет: высокий → средний → низкий",
+  "t225": "📍 Даугавпилс + Рига, Латвия",
+  "t226": "📍 Нейштадт, Литва · Каунас, Литва",
+  "t227": "📍 Радунь (Radun), Польша/Белоруссия",
+  "t228": "4 задокументированных поколения",
+  "t229": "Возможно связано",
+  "t230": "Отображается при активных перекрёстных ссылках",
+  "t231": "Белосток → Самара → Израиль",
+  "t232": "Белосток · Минск · Гродно",
+  "t233": "Верные находки, но относительно низкоприоритетные",
+  "t234": "Гродно (Hrodna) · Белосток · Радунь — историческая область",
+  "t235": "📍 Гродно, Белоруссия",
+  "t236": "Расстояние 55 км · одна область",
+  "t237": "На основе Яд Вашем + исторических источников",
+  "t238": "🕍 Ветвь Магида из Минска (рав Биньямин Шаковицки а-Коэн) — перекрёстные ссылки с Яд Вашем",
+  "t239": "🔍 Полные перекрёстные ссылки с Яд Вашем — ветвь Шаковицки",
+  "t240": "Литва (Нейштадт, Ковно…)",
+  "t241": "Латвия (Рига, Даугавпилс)",
+  "t242": "Польша (Вильна, Белосток)",
+  "t243": "Белоруссия (Радунь, Минск)",
+  "t244": "Гродно (Козловский, связь)",
+  "t245": "💡 Главные выводы",
+  "t246": "🌳 Семейные деревья",
+  "t247": "🗺 Географическая карта",
+  "t248": "🕍 Ветвь Магида из Минска",
+  "t249": "🏠 Ветвь Зива — Шаховицкий",
+  "t250": "🏛 Находки Гродно",
+  "t251": "📎 Дополнительные сведения",
+  "t252": "✡ Семья Шаковицки — Генеалогическое исследование",
+  "t253": "Анализ 79 записей (76 Яд Вашем + 3 добавленных) · семейные, географические и культурные связи"
+};
+
+let _currentLang = 'he';
+
+function toggleLanguage() {
+  _currentLang = _currentLang === 'he' ? 'ru' : 'he';
+  const isRu = _currentLang === 'ru';
+  const dict = isRu ? RU : HE;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key] !== undefined) el.innerHTML = dict[key];
+  });
+  document.documentElement.dir = isRu ? 'ltr' : 'rtl';
+  document.documentElement.lang = isRu ? 'ru' : 'he';
+  const chips = document.querySelectorAll('.stat-chip');
+  if (chips[1]) chips[1].childNodes[chips[1].childNodes.length - 1].textContent = ' ' + (isRu ? 'Дубликатов' : 'כפילויות');
+  if (chips[2]) chips[2].childNodes[chips[2].childNodes.length - 1].textContent = ' ' + (isRu ? 'Семей задокументировано' : 'משפחות מתועדות');
+  if (chips[3]) chips[3].childNodes[chips[3].childNodes.length - 1].textContent = ' ' + (isRu ? 'Городов' : 'ערים');
+  if (chips[4]) chips[4].innerHTML = isRu ? '🇮🇱 חזור לעברית' : '🇷🇺 Рус / עב';
+}
+
+// ── Init ───────────────────────────────
+
+// ── Timeline Chart ──────────────────────────────────────────────────────────
+function buildTimelineChart() {
+  const canvas = document.getElementById('timeline-chart');
+  if (!canvas) return;
+
+  const groups = [
+    { label: 'ביאליסטוק → סמרה', color: '#15803d',
+      people: [
+        { name: 'שמואיל שכוביצקי',      id: '',      birth: 1865, death: 1920, fate: 'unknown' },
+        { name: 'אברם שכוביצקי',         id: '#15',   birth: 1897, death: 1959, fate: 'exiled'  },
+      ]
+    },
+    { label: 'קאונס / ליטא',          color: '#0e7490',
+      people: [
+        { name: 'יוסף חיים זאקס',        id: '#75',   birth: 1879, death: 1941, fate: 'murdered' },
+      ]
+    },
+    { label: 'נייסטאט / ליטא',         color: '#0891b2',
+      people: [
+        { name: 'קדיש פרנסקיס',           id: '#76',   birth: 1898, death: 1941, fate: 'murdered' },
+        { name: 'חיה שקוביצקי',           id: '#25',   birth: 1900, death: 1941, fate: 'murdered' },
+        { name: 'שרה פרנסקי',             id: '#74',   birth: 1936, death: 1941, fate: 'murdered' },
+      ]
+    },
+    { label: 'דאוגבפילס / לטביה',      color: '#6d28d9',
+      people: [
+        { name: 'שפרה ג׳ופה',             id: '#71',   birth: 1888, death: 1941, fate: 'murdered' },
+        { name: 'הדסה שקוביצקי ג׳ופה',   id: '#12',   birth: 1914, death: 1990, fate: 'survived' },
+        { name: 'חנה ג׳ופה',              id: '#72',   birth: 1915, death: 1941, fate: 'murdered' },
+      ]
+    },
+    { label: 'ריגה / לטביה',           color: '#7c3aed',
+      people: [
+        { name: 'שרה שקוביצקי',           id: '#5',    birth: 1882, death: 1941, fate: 'murdered' },
+        { name: 'דבורה שקוביצקי',         id: '#9',    birth: 1910, death: 1941, fate: 'murdered' },
+      ]
+    },
+    { label: 'ראדון / בלארוס',          color: '#b91c1c',
+      people: [
+        { name: 'יאנקל שקוביצקי',         id: '#29',   birth: 1893, death: 1942, fate: 'murdered' },
+        { name: 'ריבה שקוביצקאיה',        id: '#17',   birth: 1894, death: 1942, fate: 'murdered' },
+        { name: 'מאיר שקוביצקי',          id: '#40',   birth: 1897, death: 1942, fate: 'murdered' },
+        { name: 'בלומה קפלן',             id: '#54',   birth: 1898, death: 1942, fate: 'murdered' },
+        { name: 'בלומה שקוביצקי',         id: '#33',   birth: 1908, death: 1942, fate: 'murdered' },
+        { name: 'מאיור שקוביצקי',         id: '#34',   birth: 1908, death: 1942, fate: 'murdered' },
+        { name: 'זלמון',                   id: '#28',   birth: 1919, death: 1942, fate: 'murdered' },
+        { name: 'פרומה',                   id: '#55',   birth: 1920, death: 1942, fate: 'murdered' },
+        { name: 'פרומה ב׳',               id: '#32',   birth: 1921, death: 1942, fate: 'murdered' },
+        { name: 'ברקו',                    id: '#27',   birth: 1922, death: 1942, fate: 'murdered' },
+        { name: 'לובה',                    id: '#16',   birth: 1922, death: 1942, fate: 'murdered' },
+        { name: 'נחמה',                    id: '#56',   birth: 1923, death: 1942, fate: 'murdered' },
+        { name: 'אליה',                    id: '#52',   birth: 1926, death: 1942, fate: 'murdered' },
+        { name: 'נחמה ב׳',                id: '#31',   birth: 1926, death: 1942, fate: 'murdered' },
+        { name: 'אלקה',                    id: '#30',   birth: 1928, death: 1942, fate: 'murdered' },
+        { name: 'נאום',                    id: '#37',   birth: 1929, death: 1942, fate: 'murdered' },
+        { name: 'נוחים',                   id: '#39',   birth: 1929, death: 1942, fate: 'murdered' },
+        { name: 'אסתרה',                   id: '#36',   birth: 1930, death: 1942, fate: 'murdered' },
+        { name: 'אסתר',                    id: '#53',   birth: 1932, death: 1942, fate: 'murdered' },
+        { name: 'ריחיל',                   id: '#57',   birth: 1935, death: 1942, fate: 'murdered' },
+        { name: 'רוחל',                    id: '#35',   birth: 1937, death: 1942, fate: 'murdered' },
+      ]
+    },
+  ];
+
+  const ROW_H    = 17;
+  const HDR_H    = 24;
+  const LEFT_M   = 195;
+  const RIGHT_M  = 20;
+  const TOP_M    = 44;
+  const BOT_M    = 44;
+  const YEAR_MIN = 1865;
+  const YEAR_MAX = 1965;
+
+  // Calculate total height
+  let totalH = TOP_M + BOT_M;
+  groups.forEach(g => { totalH += HDR_H + g.people.length * ROW_H; });
+
+  const W = Math.min((canvas.parentElement || document.body).clientWidth - 4, 860);
+  canvas.width  = W;
+  canvas.height = totalH;
+
+  const cw = W - LEFT_M - RIGHT_M;
+  const yearToX = y => LEFT_M + (y - YEAR_MIN) / (YEAR_MAX - YEAR_MIN) * cw;
+
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, totalH);
+
+  // Background
+  ctx.fillStyle = '#f9fafb';
+  ctx.fillRect(0, 0, W, totalH);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(LEFT_M, 0, cw, totalH);
+
+  // Year gridlines + top labels
+  ctx.font = '10px Heebo, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  for (let y = 1870; y <= 1960; y += 10) {
+    const x = yearToX(y);
+    ctx.strokeStyle = y % 20 === 0 ? '#e5e7eb' : '#f3f4f6';
+    ctx.lineWidth   = y % 20 === 0 ? 1 : 0.5;
+    ctx.beginPath(); ctx.moveTo(x, TOP_M - 6); ctx.lineTo(x, totalH - BOT_M); ctx.stroke();
+    ctx.fillStyle = '#9ca3af';
+    ctx.fillText(y, x, TOP_M - 10);
+  }
+
+  // Historical event markers
+  const events = [
+    { year: 1939, label: '1939\nפולין', color: '#f59e0b88' },
+    { year: 1941, label: '1941\nברברוסה', color: '#ef444488' },
+    { year: 1944, label: '1944\nפינוי', color: '#22c55e88' },
+    { year: 1945, label: '1945\nסוף', color: '#3b82f688' },
+  ];
+  events.forEach(ev => {
+    const x = yearToX(ev.year);
+    ctx.strokeStyle = ev.color;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(x, TOP_M - 4); ctx.lineTo(x, totalH - BOT_M); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = ev.color.slice(0, 7);
+    ctx.font = 'bold 8.5px Heebo, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    const lines = ev.label.split('\n');
+    lines.forEach((ln, i) => ctx.fillText(ln, x, totalH - BOT_M + 12 + i * 11));
+  });
+
+  // Draw groups + bars
+  const hitAreas = [];
+  let curY = TOP_M;
+
+  groups.forEach(g => {
+    // Group header row
+    ctx.fillStyle = g.color + '18';
+    ctx.fillRect(0, curY, W, HDR_H);
+    ctx.fillStyle = g.color;
+    ctx.font = 'bold 11px Heebo, Arial, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(g.label, LEFT_M - 8, curY + HDR_H * 0.72);
+    // separator line
+    ctx.strokeStyle = g.color + '55';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(0, curY + HDR_H - 0.5); ctx.lineTo(W, curY + HDR_H - 0.5); ctx.stroke();
+    curY += HDR_H;
+
+    g.people.forEach(p => {
+      const fate = p.fate || 'murdered';
+      const clr = fate === 'survived' ? '#16a34a' :
+                  fate === 'exiled'   ? '#d97706' :
+                  fate === 'unknown'  ? '#9ca3af' : g.color;
+
+      const x1   = yearToX(p.birth);
+      const x2   = Math.max(yearToX(p.death), x1 + 4);
+      const barY  = curY + 3;
+      const barH  = ROW_H - 6;
+
+      // Bar fill
+      ctx.fillStyle = clr + 'cc';
+      ctx.strokeStyle = clr;
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      ctx.rect(x1, barY, x2 - x1, barH);
+      ctx.fill(); ctx.stroke();
+
+      // Birth year dot
+      ctx.fillStyle = clr;
+      ctx.beginPath();
+      ctx.arc(x1, barY + barH / 2, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Person name label
+      ctx.fillStyle = '#374151';
+      ctx.font = '10px Heebo, Arial, sans-serif';
+      ctx.textAlign = 'right';
+      const label = p.id ? `${p.name} ${p.id}` : p.name;
+      ctx.fillText(label, LEFT_M - 8, curY + ROW_H * 0.73);
+
+      // Tooltip area
+      hitAreas.push({ x1, x2: x2 + 2, y1: barY - 2, y2: barY + barH + 2, ...p, group: g.label, clr });
+
+      curY += ROW_H;
+    });
+  });
+
+  // Tooltip
+  let tip = document.getElementById('tl-tip');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.id = 'tl-tip';
+    tip.style.cssText = 'position:fixed;background:#111827ee;color:#fff;padding:7px 11px;border-radius:9px;font-size:0.78rem;pointer-events:none;z-index:9999;line-height:1.65;direction:rtl;max-width:230px;display:none;font-family:Heebo,Arial,sans-serif';
+    document.body.appendChild(tip);
+  }
+
+  canvas.onmousemove = e => {
+    const r  = canvas.getBoundingClientRect();
+    const mx = (e.clientX - r.left) * (W / r.width);
+    const my = (e.clientY - r.top)  * (totalH / r.height);
+    const hit = hitAreas.find(h => mx >= h.x1 - 2 && mx <= h.x2 + 2 && my >= h.y1 && my <= h.y2);
+    if (hit) {
+      const fateHeb = hit.fate === 'survived' ? '✅ שרד/ה' :
+                      hit.fate === 'exiled'   ? '🚂 גורש/פונה' :
+                      hit.fate === 'unknown'  ? '❓ לא ידוע' : '✡ נרצח/ה';
+      const endLabel = hit.fate === 'survived' ? 'נפטר/ה (משוער): ' :
+                       hit.fate === 'exiled'   ? 'נפטר: ' :
+                       hit.fate === 'unknown'  ? 'לא ידוע עד: ' : 'נרצח/ה ≈';
+      tip.innerHTML = `<b>${hit.name}</b>${hit.id ? ' <span style="color:#86efac">'+hit.id+'</span>' : ''}<br>${hit.group}<br>נולד/ה: ${hit.birth} &nbsp;·&nbsp; ${endLabel}${hit.death}<br>${fateHeb}`;
+      tip.style.display = 'block';
+      tip.style.left = (e.clientX + 14) + 'px';
+      tip.style.top  = (e.clientY - 14) + 'px';
+      canvas.style.cursor = 'crosshair';
+    } else {
+      tip.style.display = 'none';
+      canvas.style.cursor = 'default';
+    }
+  };
+  canvas.onmouseleave = () => { tip.style.display = 'none'; };
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  buildBirthChart();
+  buildConnTable();
+  buildTimelineChart();
+});
+</script>
+</body>
+</html>
