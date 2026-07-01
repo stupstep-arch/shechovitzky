@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>מחלץ כתב יד בעברית — טקסט לעריכה</title>
+<style>
+  :root {
+    --bg: #f7f3ed;
+    --surface: #ffffff;
+    --surface2: #f0ebe2;
+    --text: #1c1917;
+    --text-soft: #57534e;
+    --text-muted: #a8a29e;
+    --accent: #b45309;
+    --accent2: #d97706;
+    --accent-light: #fef3c7;
+    --teal: #0d9488;
+    --teal-light: #ccfbf1;
+    --danger: #b91c1c;
+    --danger-light: #fee2e2;
+    --border: rgba(180,83,9,0.18);
+    --radius: 12px;
+    --shadow: 0 2px 12px rgba(15,23,42,0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    direction: rtl;
+    line-height: 1.55;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    padding: 1.5rem 1.25rem;
+    text-align: center;
+    border-bottom: 3px solid var(--accent2);
+  }
+  header h1 {
+    margin: 0 0 0.35rem;
+    color: #fff;
+    font-size: 1.5rem;
+  }
+  header p {
+    margin: 0;
+    color: rgba(255,255,255,0.78);
+    font-size: 0.92rem;
+  }
+  main {
+    max-width: 760px;
+    margin: 1.5rem auto;
+    padding: 0 1rem 3rem;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 1.1rem;
+  }
+  .card h2 {
+    margin: 0 0 0.6rem;
+    font-size: 1.05rem;
+  }
+  .notice {
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+    margin-bottom: 1.1rem;
+    font-size: 0.92rem;
+  }
+  .notice.warn {
+    background: var(--danger-light);
+    border: 1px solid rgba(185,28,28,0.25);
+  }
+  .notice.warn h2 { color: var(--danger); }
+  .notice.tips {
+    background: var(--teal-light);
+    border: 1px solid rgba(13,148,136,0.25);
+  }
+  .notice.tips h2 { color: #0f766e; }
+  .notice ul {
+    margin: 0.4rem 0 0;
+    padding-inline-start: 1.3rem;
+  }
+  .notice li { margin-bottom: 0.3rem; }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-soft);
+    margin-bottom: 0.3rem;
+  }
+  input[type="password"],
+  input[type="text"],
+  select,
+  textarea {
+    width: 100%;
+    font-family: inherit;
+    font-size: 0.95rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+  }
+  .row {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+  .row > div { flex: 1; min-width: 180px; }
+  .key-row { display: flex; gap: 0.5rem; align-items: center; }
+  .key-row input { flex: 1; }
+  .checkbox-line {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-soft);
+  }
+  .checkbox-line input { width: auto; }
+  button {
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.55rem 1.1rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+  }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  button.primary:disabled {
+    background: var(--text-muted);
+    border-color: var(--text-muted);
+    cursor: not-allowed;
+  }
+  button.ghost {
+    background: transparent;
+  }
+  button.small {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8rem;
+  }
+  .upload-actions {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.9rem;
+  }
+  .thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .thumb {
+    position: relative;
+    width: 92px;
+  }
+  .thumb img {
+    width: 92px;
+    height: 92px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    display: block;
+  }
+  .thumb .remove {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    background: var(--danger);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    font-size: 0.8rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .thumb .label {
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+  }
+  .status {
+    font-size: 0.88rem;
+    margin-top: 0.7rem;
+  }
+  .status.error { color: var(--danger); }
+  .status.ok { color: #0f766e; }
+  .output-toolbar {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+    flex-wrap: wrap;
+  }
+  textarea#output {
+    min-height: 260px;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 1rem;
+    resize: vertical;
+    line-height: 1.7;
+  }
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(180,83,9,0.25);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    vertical-align: middle;
+    margin-inline-end: 0.4rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  footer {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    padding: 1rem;
+  }
+  input[type="file"] { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>מחלץ כתב יד בעברית</h1>
+  <p>מעלים או מצלמים מסמך בכתב יד — מקבלים טקסט שאפשר לערוך, להעתיק ולהוריד</p>
+</header>
+
+<main>
+
+  <div class="notice warn">
+    <h2>⚠️ לפני שמתחילים — אזהרות ומגבלות</h2>
+    <ul>
+      <li>הזיהוי <strong>אינו מושלם</strong>. ייתכנו טעויות, במיוחד בכתב יד מחובר / רשלני, טקסט דהוי או איכות תמונה נמוכה. תמיד לעבור על התוצאה ולתקן ידנית לפני שימוש.</li>
+      <li>התמונה והמפתח האישי שלכם נשלחים <strong>ישירות מהדפדפן לשרתי Anthropic</strong> (חברת Claude) לצורך הזיהוי בלבד — האתר הזה עצמו לא שומר ולא רואה שום דבר. אל תעלו מסמכים רגישים במיוחד (מסמכים רפואיים, פיננסיים, תעודות מזהות) אלא אם אתם מודעים למדיניות הפרטיות של Anthropic.</li>
+      <li>המפתח (API key) נשמר רק בדפדפן שלכם (localStorage), ולא נשלח לשום שרת אחר מלבד Anthropic.</li>
+      <li>לכל בקשה יש עלות קטנה בכסף אמיתי, מחויבת דרך חשבון ה-API שלכם ב-Anthropic (לא דרך האתר הזה). מומלץ להגדיר תקציב/מגבלת שימוש בחשבון שלכם.</li>
+      <li>הכלי לא מיועד לטקסט מודפס (לכך מתאימים כלי OCR רגילים) — הוא בנוי במיוחד לכתב יד.</li>
+    </ul>
+  </div>
+
+  <div class="notice tips">
+    <h2>✍️ טיפים לצילום ולכתיבה שיעזרו לזיהוי מיטבי</h2>
+    <ul>
+      <li>כתיבה ברורה ומרווחת, עדיף אותיות דפוס או כתב יד מחובר קריא ולא צפוף מדי.</li>
+      <li>דיו כהה (שחור/כחול) על דף בהיר — ניגודיות גבוהה בין הכתב לרקע.</li>
+      <li>לצלם מלמעלה בניצב לדף (לא באלכסון), עם תאורה אחידה וללא צללים או הבהקים.</li>
+      <li>לוודא שהתמונה חדה וממוקדת, ולא מטושטשת מתזוזה.</li>
+      <li>עדיף דף שטוח ללא קפלים, קמטים או כתמים המסתירים טקסט.</li>
+      <li>אם המסמך ארוך, אפשר להעלות כמה תמונות (עמוד אחד בכל תמונה) והן יעובדו יחד לפי הסדר.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>הגדרות</h2>
+    <label for="apiKey">מפתח API של Anthropic (Claude)</label>
+    <div class="key-row">
+      <input id="apiKey" type="password" placeholder="sk-ant-..." autocomplete="off"/>
+      <button type="button" class="ghost small" id="toggleKey">הצג</button>
+    </div>
+    <div class="checkbox-line">
+      <input id="rememberKey" type="checkbox"/>
+      <label for="rememberKey" style="margin:0;font-weight:400;">לזכור את המפתח בדפדפן הזה</label>
+    </div>
+    <p style="font-size:0.8rem;color:var(--text-muted);margin:0.5rem 0 0;">
+      אין לכם מפתח? אפשר ליצור אחד בחשבון Anthropic בכתובת
+      <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>.
+    </p>
+
+    <div class="row" style="margin-top:0.8rem;">
+      <div>
+        <label for="modelSelect">רמת דיוק</label>
+        <select id="modelSelect">
+          <option value="claude-sonnet-5" selected>מאוזן (מהיר וזול יותר) — Sonnet 5</option>
+          <option value="claude-opus-4-8">מדויק יותר (יקר יותר) — Opus 4.8</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>העלאת מסמכים / תמונות</h2>
+    <div class="upload-actions">
+      <button type="button" class="primary" id="btnUpload">📁 בחירת קבצים</button>
+      <button type="button" id="btnCamera">📷 צילום עם המצלמה</button>
+      <input id="fileInput" type="file" accept="image/*" multiple/>
+      <input id="cameraInput" type="file" accept="image/*" capture="environment"/>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="status" id="uploadStatus"></div>
+  </div>
+
+  <div class="card">
+    <button type="button" class="primary" id="btnExtract" disabled style="width:100%;">חילוץ טקסט</button>
+    <div class="status" id="extractStatus"></div>
+  </div>
+
+  <div class="card">
+    <h2>הטקסט המחולץ (ניתן לעריכה)</h2>
+    <div class="output-toolbar">
+      <button type="button" class="small" id="btnCopy">העתקת הטקסט</button>
+      <button type="button" class="small" id="btnDownload">הורדה כקובץ .txt</button>
+      <button type="button" class="small ghost" id="btnClearOutput">ניקוי</button>
+    </div>
+    <textarea id="output" placeholder="הטקסט שיחולץ מהתמונות יופיע כאן, ותוכלו לערוך אותו ישירות..."></textarea>
+  </div>
+
+</main>
+
+<footer>
+  כלי פרטי פשוט לחילוץ כתב יד — פועל כולו בדפדפן שלכם, ללא שרת אמצעי. ללא אחריות לדיוק התוצאה.
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var MAX_LONG_EDGE = 1600;
+  var JPEG_QUALITY = 0.85;
+  var MAX_IMAGES = 8;
+
+  var images = []; // {id, mediaType, base64, thumbUrl, name}
+  var nextId = 1;
+
+  var apiKeyInput = document.getElementById('apiKey');
+  var toggleKeyBtn = document.getElementById('toggleKey');
+  var rememberKeyCb = document.getElementById('rememberKey');
+  var modelSelect = document.getElementById('modelSelect');
+  var fileInput = document.getElementById('fileInput');
+  var cameraInput = document.getElementById('cameraInput');
+  var btnUpload = document.getElementById('btnUpload');
+  var btnCamera = document.getElementById('btnCamera');
+  var thumbsEl = document.getElementById('thumbs');
+  var uploadStatusEl = document.getElementById('uploadStatus');
+  var btnExtract = document.getElementById('btnExtract');
+  var extractStatusEl = document.getElementById('extractStatus');
+  var outputEl = document.getElementById('output');
+  var btnCopy = document.getElementById('btnCopy');
+  var btnDownload = document.getElementById('btnDownload');
+  var btnClearOutput = document.getElementById('btnClearOutput');
+
+  // ---- API key persistence ----
+  var savedKey = localStorage.getItem('ocr_anthropic_key');
+  if (savedKey) {
+    apiKeyInput.value = savedKey;
+    rememberKeyCb.checked = true;
+  }
+  apiKeyInput.addEventListener('input', function () {
+    if (rememberKeyCb.checked) {
+      localStorage.setItem('ocr_anthropic_key', apiKeyInput.value);
+    }
+    updateExtractButton();
+  });
+  rememberKeyCb.addEventListener('change', function () {
+    if (rememberKeyCb.checked) {
+      localStorage.setItem('ocr_anthropic_key', apiKeyInput.value);
+    } else {
+      localStorage.removeItem('ocr_anthropic_key');
+    }
+  });
+  toggleKeyBtn.addEventListener('click', function () {
+    if (apiKeyInput.type === 'password') {
+      apiKeyInput.type = 'text';
+      toggleKeyBtn.textContent = 'הסתר';
+    } else {
+      apiKeyInput.type = 'password';
+      toggleKeyBtn.textContent = 'הצג';
+    }
+  });
+
+  // ---- Upload / camera triggers ----
+  btnUpload.addEventListener('click', function () { fileInput.click(); });
+  btnCamera.addEventListener('click', function () { cameraInput.click(); });
+  fileInput.addEventListener('change', function (e) { handleFiles(e.target.files); fileInput.value = ''; });
+  cameraInput.addEventListener('change', function (e) { handleFiles(e.target.files); cameraInput.value = ''; });
+
+  function handleFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+    if (images.length + files.length > MAX_IMAGES) {
+      showUploadStatus('ניתן להעלות עד ' + MAX_IMAGES + ' תמונות בכל פעם.', true);
+      files = files.slice(0, Math.max(0, MAX_IMAGES - images.length));
+    }
+    files.forEach(function (file) {
+      if (!/^image\//.test(file.type)) {
+        showUploadStatus('הקובץ "' + file.name + '" אינו תמונה ולכן דולג.', true);
+        return;
+      }
+      resizeImage(file, function (err, result) {
+        if (err) {
+          showUploadStatus('שגיאה בטעינת "' + file.name + '".', true);
+          return;
+        }
+        var id = nextId++;
+        images.push({ id: id, mediaType: 'image/jpeg', base64: result.base64, thumbUrl: result.dataUrl, name: file.name });
+        renderThumbs();
+        updateExtractButton();
+      });
+    });
+  }
+
+  function resizeImage(file, callback) {
+    var reader = new FileReader();
+    reader.onerror = function () { callback(true); };
+    reader.onload = function () {
+      var img = new Image();
+      img.onerror = function () { callback(true); };
+      img.onload = function () {
+        var w = img.width, h = img.height;
+        var scale = Math.min(1, MAX_LONG_EDGE / Math.max(w, h));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        var dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+        var base64 = dataUrl.split(',')[1];
+        callback(null, { dataUrl: dataUrl, base64: base64 });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderThumbs() {
+    thumbsEl.innerHTML = '';
+    images.forEach(function (im, idx) {
+      var wrap = document.createElement('div');
+      wrap.className = 'thumb';
+      var img = document.createElement('img');
+      img.src = im.thumbUrl;
+      img.alt = 'עמוד ' + (idx + 1);
+      var removeBtn = document.createElement('button');
+      removeBtn.className = 'remove';
+      removeBtn.textContent = '×';
+      removeBtn.type = 'button';
+      removeBtn.addEventListener('click', function () {
+        images = images.filter(function (x) { return x.id !== im.id; });
+        renderThumbs();
+        updateExtractButton();
+      });
+      var label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = 'עמוד ' + (idx + 1);
+      wrap.appendChild(removeBtn);
+      wrap.appendChild(img);
+      wrap.appendChild(label);
+      thumbsEl.appendChild(wrap);
+    });
+    showUploadStatus(images.length ? (images.length + ' תמונות מוכנות.') : '', false);
+  }
+
+  function showUploadStatus(msg, isError) {
+    uploadStatusEl.textContent = msg || '';
+    uploadStatusEl.className = 'status' + (isError ? ' error' : '');
+  }
+
+  function updateExtractButton() {
+    btnExtract.disabled = !(images.length > 0 && apiKeyInput.value.trim().length > 0);
+  }
+
+  // ---- Extraction ----
+  btnExtract.addEventListener('click', extractText);
+
+  function buildPrompt(pageCount) {
+    if (pageCount === 1) {
+      return 'את/ה מומחה לפענוח כתב יד בעברית. תמלל/י במדויק את הטקסט הכתוב ביד בתמונה המצורפת. ' +
+        'הנחיות: ' +
+        '1) החזר/י רק את הטקסט המתומלל עצמו, ללא הקדמות, הסברים או תרגום. ' +
+        '2) שמור/י על שבירות שורות ומבנה פסקאות ככל האפשר. ' +
+        '3) אם מילה או קטע אינם קריאים בוודאות, סמן/י זאת בסוגריים מרובעים כך: [לא ברור] או [ניחוש: המילה]. ' +
+        '4) אל תתקן/י שגיאות כתיב של הכותב/ת המקורי/ת ואל תשלים/י מידע שלא כתוב בפועל.';
+    }
+    return 'את/ה מומחה לפענוח כתב יד בעברית. מצורפות ' + pageCount + ' תמונות של עמודים עוקבים מאותו מסמך. תמלל/י במדויק את הטקסט הכתוב ביד בכל עמוד לפי סדר התמונות. ' +
+      'הנחיות: ' +
+      '1) הפרד/י בין העמודים עם כותרת בשורה נפרדת בפורמט "--- עמוד N ---". ' +
+      '2) החזר/י רק את הטקסט המתומלל, ללא הקדמות או הסברים. ' +
+      '3) שמור/י על שבירות שורות ומבנה פסקאות ככל האפשר בכל עמוד. ' +
+      '4) אם מילה או קטע אינם קריאים בוודאות, סמן/י זאת בסוגריים מרובעים כך: [לא ברור] או [ניחוש: המילה]. ' +
+      '5) אל תתקן/י שגיאות כתיב של הכותב/ת המקורי/ת ואל תשלים/י מידע שלא כתוב בפועל.';
+  }
+
+  function extractText() {
+    var apiKey = apiKeyInput.value.trim();
+    if (!apiKey || images.length === 0) return;
+
+    setExtractLoading(true);
+    setExtractStatus('', false);
+
+    var content = images.map(function (im) {
+      return {
+        type: 'image',
+        source: { type: 'base64', media_type: im.mediaType, data: im.base64 }
+      };
+    });
+    content.push({ type: 'text', text: buildPrompt(images.length) });
+
+    var body = {
+      model: modelSelect.value,
+      max_tokens: 8192,
+      thinking: { type: 'disabled' },
+      messages: [{ role: 'user', content: content }]
+    };
+
+    fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify(body)
+    })
+      .then(function (res) {
+        return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+      })
+      .then(function (result) {
+        setExtractLoading(false);
+        if (!result.ok) {
+          setExtractStatus(friendlyError(result.status, result.data), true);
+          return;
+        }
+        var text = (result.data.content || [])
+          .filter(function (b) { return b.type === 'text'; })
+          .map(function (b) { return b.text; })
+          .join('\n');
+        outputEl.value = text.trim();
+        setExtractStatus('החילוץ הושלם. מומלץ לעבור על הטקסט ולתקן במידת הצורך.', false);
+      })
+      .catch(function (err) {
+        setExtractLoading(false);
+        setExtractStatus('שגיאת רשת: לא ניתן היה להתחבר לשרת Anthropic. בדקו את החיבור לאינטרנט ונסו שוב.', true);
+      });
+  }
+
+  function friendlyError(status, data) {
+    var apiMsg = data && data.error && data.error.message ? data.error.message : '';
+    if (status === 401) return 'מפתח ה-API אינו תקין. בדקו שהעתקתם אותו נכון.';
+    if (status === 403) return 'הגישה נדחתה על ידי Anthropic. ייתכן שהמפתח חסר הרשאות למודל שנבחר.';
+    if (status === 429) return 'חריגה ממכסת הבקשות. המתינו רגע ונסו שוב.';
+    if (status === 413) return 'התמונות גדולות מדי עבור בקשה אחת. נסו להעלות פחות עמודים בכל פעם.';
+    if (status >= 500) return 'שרתי Anthropic חווים תקלה זמנית. נסו שוב בעוד כמה רגעים.';
+    return 'שגיאה (' + status + ')' + (apiMsg ? ': ' + apiMsg : '');
+  }
+
+  function setExtractLoading(loading) {
+    btnExtract.disabled = loading || !(images.length > 0 && apiKeyInput.value.trim().length > 0);
+    btnExtract.innerHTML = loading ? '<span class="spinner"></span> מחלץ טקסט...' : 'חילוץ טקסט';
+  }
+
+  function setExtractStatus(msg, isError) {
+    extractStatusEl.textContent = msg || '';
+    extractStatusEl.className = 'status' + (isError ? ' error' : ' ok');
+  }
+
+  // ---- Output toolbar ----
+  btnCopy.addEventListener('click', function () {
+    outputEl.select();
+    outputEl.setSelectionRange(0, outputEl.value.length);
+    try {
+      navigator.clipboard.writeText(outputEl.value);
+      flashButton(btnCopy, 'הועתק!');
+    } catch (e) {
+      document.execCommand('copy');
+      flashButton(btnCopy, 'הועתק!');
+    }
+  });
+
+  btnDownload.addEventListener('click', function () {
+    var blob = new Blob([outputEl.value], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'טקסט-מחולץ.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  btnClearOutput.addEventListener('click', function () {
+    outputEl.value = '';
+    setExtractStatus('', false);
+  });
+
+  function flashButton(btn, tempText) {
+    var original = btn.textContent;
+    btn.textContent = tempText;
+    setTimeout(function () { btn.textContent = original; }, 1200);
+  }
+
+  updateExtractButton();
+})();
+</script>
+
+</body>
+</html>
