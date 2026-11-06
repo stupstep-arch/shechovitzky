@@ -1,0 +1,5 @@
+# Playwright MCP output (snapshots / screenshots)
+.playwright-mcp/
+node_modules/
+.env
+.env.*
